@@ -282,7 +282,9 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
 .hours th, .hours td { padding: 0; border: 0; text-align: center; font-size: 10px; }
 .hours th { color: var(--text-2); font-weight: 500; text-transform: none; letter-spacing: 0; padding-bottom: 2px; }
 .hours th:first-child, .hours td:first-child { text-align: left; padding-right: 6px; font-size: 11px; color: var(--text-2); white-space: nowrap; }
-.hours td.c { height: 24px; min-width: 18px; border-radius: 3px; }
+.hours td.c { height: 24px; min-width: 22px; border-radius: 3px; }
+.hours tfoot td { font-weight: 600; font-size: 11px; color: var(--text); padding-top: 4px; border-top: 0; }
+.hours tfoot td:first-child { color: var(--text-2); font-weight: 400; }
 .rank { display: grid; gap: 7px; }
 .rank-row { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
 .rank-row .n { color: var(--text-2); font-size: 12px; }
@@ -468,6 +470,7 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
     // ---------- sesja (ta sama co w tajnych dodatkach: api/hidden/login → callback → refresh) ----------
     const SESSION_KEY = 'stats_session';
     const PREFS_KEY = 'stats_prefs';
+    const DATA_KEY = 'stats_data';
     const AUTH_HASH_PREFIX = '#hidden=';
     const REFRESH_MARGIN = 60 * 1000;
 
@@ -954,8 +957,9 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
             ? `${fmt(total)} walk · najsłabsze okno: <b>${gapStart}:00–${(gapStart + 4) % 24}:00</b> (${fmt(gapSum)} walk, ${fmtPct(ratio(gapSum, total))})`
             : 'Brak walk w tym miesiącu';
         $('hour-heat').innerHTML = `<table class="hours">
-            <thead><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th>${h % 3 === 0 ? h : ''}</th>`).join('')}</tr></thead>
+            <thead><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th>${h}</th>`).join('')}</tr></thead>
             <tbody>${grid.map((row, d) => `<tr><td>${WEEKDAYS_PL[d]}</td>${row.map(cell).join('')}</tr>`).join('')}</tbody>
+            <tfoot><tr><td>razem</td>${byHour.map(v => `<td class="sum">${v || '·'}</td>`).join('')}</tr></tfoot>
         </table>`;
     }
 
@@ -1055,8 +1059,9 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
         const all = data.months.map(m => m.month);
         const current = all[all.length - 1];
         $('report-month').innerHTML = [...all].reverse().map(m => `<option value="${m}">${esc(monthLong(m))}${m === current ? ' (w toku)' : ''}</option>`).join('');
-        // Domyślnie ostatni pełny miesiąc — bieżący jest dopiero w trakcie.
-        $('report-month').value = all.length > 1 ? all[all.length - 2] : current;
+        // Domyślnie ostatni pełny miesiąc — bieżący jest dopiero w trakcie. Po odświeżeniu danych zostaje wybrany.
+        const previous = $('report-month').dataset.value;
+        $('report-month').value = previous && all.includes(previous) ? previous : (all.length > 1 ? all[all.length - 2] : current);
     }
 
     function showTab(tab) {
@@ -1150,10 +1155,14 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
         };
     }
 
-    function showData(result) {
-        data = result;
+    function setMeta(note) {
         const generated = new Date(data.generatedAt).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
-        $('meta').textContent = `Dane z Lootloga${data.world ? ` · świat ${data.world}` : ''} · odświeżone ${generated}`;
+        $('meta').textContent = `Dane z Lootloga${data.world ? ` · świat ${data.world}` : ''} · stan na ${generated}${note ? ` · ${note}` : ''}`;
+    }
+
+    function showData(result, note) {
+        data = result;
+        setMeta(note);
 
         const valid = new Set(seriesList().map(s => s.id));
         const prefs = storage.get(PREFS_KEY) || {};
@@ -1172,12 +1181,12 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
 
     async function start() {
         $('login-btn').addEventListener('click', login);
-        $('logout-btn').addEventListener('click', () => { storage.remove(SESSION_KEY); showLogin(); });
+        $('logout-btn').addEventListener('click', () => { storage.remove(SESSION_KEY); storage.remove(DATA_KEY); showLogin(); });
 
         $('tabs').addEventListener('click', e => {
             const btn = e.target.closest('button'); if (btn) showTab(btn.dataset.tab);
         });
-        $('report-month').addEventListener('change', renderReport);
+        $('report-month').addEventListener('change', e => { e.target.dataset.value = e.target.value; renderReport(); });
 
         $('chips').addEventListener('click', e => {
             const btn = e.target.closest('.chip'); if (!btn) return;
@@ -1212,14 +1221,20 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
         $('app').classList.remove('hidden');
         $('user-name').textContent = session.user?.name || '';
 
+        // Ostatni raport z tej przeglądarki pokazujemy od razu, świeży dociągamy w tle.
+        const cached = storage.get(DATA_KEY);
+        const hasCached = !!cached?.months?.length;
+        if (hasCached) showData(cached, 'odświeżanie…');
+
         try {
             const result = await fetchStats(session);
-            if (result.auth) return showLogin(result.auth);
-            if (result.error) return showLoadError(result.error);
-            if (!result.data.months?.length) return showLoadError('empty');
+            if (result.auth) { storage.remove(DATA_KEY); return showLogin(result.auth); }
+            if (result.error) return hasCached ? setMeta('nie udało się odświeżyć') : showLoadError(result.error);
+            if (!result.data.months?.length) return hasCached ? setMeta('') : showLoadError('empty');
+            storage.set(DATA_KEY, result.data);
             showData(result.data);
         } catch {
-            showLoadError('server');
+            if (hasCached) setMeta('nie udało się odświeżyć'); else showLoadError('server');
         }
     }
 
