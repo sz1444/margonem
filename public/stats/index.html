@@ -410,7 +410,7 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
 
     const seriesList = () => [
         { id: ALL_ID, name: 'Wszystkie tytany', lvl: null, months: Object.fromEntries(data.months.map(m => [m.month, m.kills])) },
-        ...data.titans.map(t => ({ id: String(t.lvl), name: t.name, lvl: t.lvl, months: t.months })),
+        ...data.titans.map(t => ({ id: t.name, name: t.name, lvl: t.lvl, months: t.months })),
     ];
     const seriesById = id => seriesList().find(s => s.id === id);
 
@@ -643,14 +643,14 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
             months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
         }
-        const names = [['Dziewicza Orlica', 51], ['Zabójczy Królik', 70], ['Renegat Baulus', 101], ['Piekielny Arcymag', 131], ['Versus Zoons', 158], ['Łowczyni Wspomnień', 177], ['Przyzywacz Demonów', 204], ['Maddok Magua', 231], ['Tezcatlipoca', 258], ['Barbatos Smoczy Strażnik', 285], ['Tanroth', 300]];
+        const names = [['Tanroth', 300], ['Barbatos Smoczy Strażnik', 285], ['Tezcatlipoca', 258], ['Maddok Magua', 231], ['Przyzywacz Demonów', 204], ['Łowczyni Wspomnień', 177], ['Versus Zoons', 158], ['Piekielny Arcymag', 131], ['Renegat Baulus', 101]];
         const titans = names.map(([name, lvl], ti) => {
             const m = {};
             months.forEach((k, i) => { m[k] = Math.max(0, Math.round((ti % 4 + 2) * (0.6 + 0.4 * Math.sin(i / 2 + ti)) + (i === months.length - 1 ? -2 : 0))); });
             return { name, lvl, icon: null, total: Object.values(m).reduce((a, b) => a + b, 0), months: m };
         });
         return {
-            generatedAt: new Date().toISOString(), world: 'demo', untimedKills: 0,
+            generatedAt: new Date().toISOString(), world: 'demo',
             totalKills: titans.reduce((s, t) => s + t.total, 0),
             months: months.map(k => ({ month: k, kills: titans.reduce((s, t) => s + (t.months[k] || 0), 0) })),
             titans,
@@ -665,8 +665,8 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
         const valid = new Set(seriesList().map(s => s.id));
         const prefs = storage.get(PREFS_KEY) || {};
         selected = (prefs.selected || []).filter(id => valid.has(id));
-        // Domyślnie: dwa najwyższe tytany.
-        if (!selected.length) selected = data.titans.slice(-2).map(t => String(t.lvl)).reverse();
+        // Domyślnie: dwa pierwsze tytany z listy.
+        if (!selected.length) selected = data.titans.slice(0, 2).map(t => t.name);
         if (['6', '12', 'all'].includes(prefs.range)) range = prefs.range;
         if (['together', 'separate'].includes(prefs.view)) view = prefs.view;
 
