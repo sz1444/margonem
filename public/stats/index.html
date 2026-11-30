@@ -218,6 +218,61 @@ td .delta { font-size: 12px; margin-left: 6px; }
 th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
 .empty { padding: 32px; text-align: center; color: var(--text-2); font-size: 13px; }
 .loading { padding: 80px 16px; text-align: center; color: var(--text-2); }
+
+/* ---------- zakładki ---------- */
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.tabs button {
+    border: 0;
+    background: none;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+.tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.sub { font-size: 12px; margin-top: 2px; }
+.select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 13px;
+}
+
+/* ---------- raport ---------- */
+.hero { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 16px; align-items: end; }
+.hero .big { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.hero .big small { font-size: 22px; color: var(--text-2); font-weight: 600; }
+.hero .label { font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+.hero .val { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.hero .note { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+.hero .lead { font-size: 14px; color: var(--text-2); margin-top: 8px; line-height: 1.4; }
+@media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr 1fr; }
+    .hero > :first-child { grid-column: 1 / -1; }
+}
+.meter { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); min-width: 90px; overflow: hidden; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--s1); }
+.pct-cell { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.pct-cell b { min-width: 40px; text-align: right; }
+.est {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0 4px;
+    margin-left: 4px;
+    vertical-align: 1px;
+}
+.chart-wrap .track { fill: var(--surface-2); stroke: var(--grid); }
+.method ul { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); line-height: 1.55; }
+.method li { margin-bottom: 4px; }
+.method b { color: var(--text); }
 </style>
 </head>
 <body>
@@ -239,7 +294,7 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
 <main id="app" class="app hidden">
     <header class="topbar">
         <div>
-            <h1>Zabite tytany — miesiąc do miesiąca</h1>
+            <h1>Tytany — raport gildii</h1>
             <div class="meta muted" id="meta"></div>
         </div>
         <div class="user">
@@ -252,6 +307,56 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
     <div id="load-error" class="card empty hidden"></div>
 
     <div id="content" class="hidden">
+        <nav class="tabs" id="tabs">
+            <button type="button" data-tab="report" aria-pressed="true">Raport skuteczności</button>
+            <button type="button" data-tab="compare" aria-pressed="false">Porównanie tytanów</button>
+        </nav>
+
+        <div id="report-view">
+            <section class="card report-hero">
+                <div class="card-head">
+                    <div>
+                        <h2 id="report-title">Ile tytanów bijemy na ile możliwych respów</h2>
+                        <div class="sub muted">Świat prywatny · tylko zabicia zapisane w Lootlogu</div>
+                    </div>
+                    <select id="report-month" class="select" aria-label="Miesiąc raportu"></select>
+                </div>
+                <div class="hero" id="report-hero"></div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Każdy tytan osobno</h2>
+                        <div class="sub muted" id="report-table-sub"></div>
+                    </div>
+                </div>
+                <div class="table-scroll" id="report-table"></div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Skuteczność miesiąc po miesiącu</h2>
+                        <div class="sub muted">Szary słupek — możliwe respy, niebieski — zabite przez nas</div>
+                    </div>
+                </div>
+                <div id="report-chart"></div>
+            </section>
+
+            <section class="card method">
+                <h2>Jak to liczymy</h2>
+                <ul>
+                    <li><b>Możliwe respy</b> = liczba godzin w miesiącu ÷ średni czas respu tytana na świecie prywatnym (środek okna min–max). Tyle razy tytan pojawiłby się, gdyby ginął od razu po każdym respie — to górny sufit, nie norma.</li>
+                    <li><b>W najlepszym razie</b> = godziny ÷ minimalny czas respu (każdy resp wypada na samym początku okna).</li>
+                    <li><b>Zabite</b> = unikalne zabicia gildii zapisane w Lootlogu. Tytany zabite przez inne klany lub bez dodatku Lootlog się nie liczą — a też zabierają nam respy.</li>
+                    <li>Bieżący miesiąc liczony jest tylko do dziś.</li>
+                    <li id="method-estimated" class="hidden">Czasy oznaczone <span class="est">szac.</span> są szacunkiem (publiczny ÷ 3, interpolowany po poziomie) — do potwierdzenia.</li>
+                </ul>
+            </section>
+        </div>
+
+        <div id="compare-view" class="hidden">
         <section class="card">
             <div class="filter-label">Wybierz tytany do porównania</div>
             <div class="chips" id="chips"></div>
@@ -287,6 +392,7 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
             </section>
         </div>
         <div id="nothing" class="card empty hidden">Zaznacz co najmniej jednego tytana.</div>
+        </div>
     </div>
 </main>
 
@@ -379,6 +485,8 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
     const fmt = n => new Intl.NumberFormat('pl-PL').format(n);
     const MONTHS_PL = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
     const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+    const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
+    const monthIn = key => { const [y, m] = key.split('-'); return `w ${MONTHS_LOC[m - 1]} ${y}`; };
     const monthLong = key => { const [y, m] = key.split('-'); return `${MONTHS_PL[m - 1]} ${y}`; };
     const monthShort = key => { const [y, m] = key.split('-'); return `${MONTHS_SHORT[m - 1]} ’${y.slice(2)}`; };
 
@@ -596,6 +704,194 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
         </table>`;
     }
 
+    // ---------- raport skuteczności ----------
+    // Czasy respu na świecie prywatnym, w minutach. Prywatny = publiczny ÷ 3.
+    // est: true = brak oficjalnej wartości, szacunek interpolowany po poziomie między znanymi tytanami.
+    const RESPAWN = {
+        'Tanroth': { min: 14 * 60 + 30, max: 24 * 60 + 10 },
+        'Barbatos Smoczy Strażnik': { min: 14 * 60 + 5, max: 23 * 60 + 45 },
+        'Tezcatlipoca': { min: 14 * 60, max: 23 * 60 + 20 },
+        'Maddok Magua': { min: 13 * 60 + 40, max: 22 * 60 + 45, est: true },
+        'Przyzywacz Demonów': { min: 13 * 60 + 25, max: 22 * 60 + 20, est: true },
+        'Łowczyni Wspomnień': { min: 13 * 60 + 5, max: 22 * 60 + 15 },
+        'Versus Zoons': { min: 12 * 60 + 55, max: 21 * 60 + 30, est: true },
+        'Piekielny Arcymag': { min: 12 * 60 + 45, max: 21 * 60 + 15, est: true },
+        'Renegat Baulus': { min: 12 * 60 + 30, max: 20 * 60 + 50, est: true },
+    };
+    const fmtDuration = m => `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}min` : ''}`;
+    const fmtPct = v => `${Math.round(v * 100)}%`;
+
+    /** Godziny, w których tytan mógł się respić w danym miesiącu (bieżący — tylko do teraz). */
+    function monthHours(key) {
+        const [y, m] = key.split('-').map(Number);
+        const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Warsaw' }));
+        if (now.getFullYear() === y && now.getMonth() + 1 === m) {
+            return (now.getDate() - 1) * 24 + now.getHours() + now.getMinutes() / 60;
+        }
+        return new Date(y, m, 0).getDate() * 24;
+    }
+
+    /** { killed, possible, best } dla tytana w miesiącu (possible/best = liczba respów, ułamkowa). */
+    function titanMonth(t, key) {
+        const r = RESPAWN[t.name];
+        const minutes = monthHours(key) * 60;
+        return {
+            killed: t.months[key] || 0,
+            possible: r ? minutes / ((r.min + r.max) / 2) : 0,
+            best: r ? minutes / r.min : 0,
+        };
+    }
+
+    function monthTotals(key) {
+        return data.titans.reduce((acc, t) => {
+            const v = titanMonth(t, key);
+            acc.killed += v.killed; acc.possible += v.possible; acc.best += v.best;
+            return acc;
+        }, { killed: 0, possible: 0, best: 0 });
+    }
+
+    const ratio = (a, b) => (b > 0 ? a / b : 0);
+
+    function pctDeltaHtml(cur, prev) {
+        const diff = Math.round((cur - prev) * 100);
+        if (!diff) return '<span class="delta muted">±0 pp</span>';
+        return `<span class="delta ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲ +' : '▼ '}${diff} pp</span>`;
+    }
+
+    function renderReport() {
+        const all = data.months.map(m => m.month);
+        const key = $('report-month').value;
+        const prevKey = all[all.indexOf(key) - 1];
+        const inProgress = key === all[all.length - 1];
+        const tot = monthTotals(key);
+        const eff = ratio(tot.killed, tot.possible);
+
+        const rows = data.titans.map(t => ({ t, ...titanMonth(t, key) })).map(r => ({ ...r, eff: ratio(r.killed, r.possible) }));
+        const ranked = rows.filter(r => r.possible > 0).sort((a, b) => b.eff - a.eff);
+        const bestT = ranked[0], worstT = ranked[ranked.length - 1];
+
+        $('report-title').textContent = `Raport tytanów — ${monthLong(key)}${inProgress ? ' (do dziś)' : ''}`;
+        $('report-hero').innerHTML = `
+            <div>
+                <div class="label">Zabite / możliwe respy</div>
+                <div class="big">${fmt(tot.killed)} <small>/ ~${fmt(Math.round(tot.possible))}</small></div>
+                <div class="lead">${inProgress ? 'Od początku miesiąca' : esc(monthIn(key)).replace(/^w/, 'W')} zabiliśmy <b>${fmt(tot.killed)}</b> tytanów na około <b>${fmt(Math.round(tot.possible))}</b> możliwych respów.</div>
+            </div>
+            <div>
+                <div class="label">Skuteczność</div>
+                <div class="val">${fmtPct(eff)}</div>
+                <div class="note">${prevKey ? `${pctDeltaHtml(eff, ratio(monthTotals(prevKey).killed, monthTotals(prevKey).possible))} vs ${esc(monthLong(prevKey))}` : '&nbsp;'}</div>
+            </div>
+            <div>
+                <div class="label">W najlepszym razie</div>
+                <div class="val">~${fmt(Math.round(tot.best))}</div>
+                <div class="note">respów, gdyby każdy wypadł na minimum — ${fmtPct(ratio(tot.killed, tot.best))}</div>
+            </div>
+            <div>
+                <div class="label">Najlepiej / najsłabiej</div>
+                <div class="val" style="font-size:16px">${bestT ? `${esc(bestT.t.name)} <span class="muted">${fmtPct(bestT.eff)}</span>` : '—'}</div>
+                <div class="note">${worstT && worstT !== bestT ? `${esc(worstT.t.name)} — ${fmtPct(worstT.eff)}` : '&nbsp;'}</div>
+            </div>`;
+
+        $('report-table-sub').textContent = `${monthLong(key)}${inProgress ? ' — do dziś' : ''}`;
+        $('report-table').innerHTML = `<table>
+            <thead><tr><th>Tytan</th><th>Resp (prywatny)</th><th>Możliwe respy</th><th>Zabite</th><th>Skuteczność</th></tr></thead>
+            <tbody>${rows.map(r => {
+                const resp = RESPAWN[r.t.name];
+                return `<tr>
+                    <td>${esc(r.t.name)}${r.t.lvl ? ` <span class="muted" style="font-size:11px">${r.t.lvl} lvl</span>` : ''}</td>
+                    <td>${resp ? `${fmtDuration(resp.min)} – ${fmtDuration(resp.max)}${resp.est ? '<span class="est">szac.</span>' : ''}` : '—'}</td>
+                    <td>~${r.possible.toFixed(1).replace('.', ',')}</td>
+                    <td><b>${fmt(r.killed)}</b></td>
+                    <td><div class="pct-cell"><span class="meter"><i style="width:${Math.min(100, r.eff * 100)}%"></i></span><b>${fmtPct(r.eff)}</b></div></td>
+                </tr>`;
+            }).join('')}</tbody>
+            <tfoot><tr><td>Razem</td><td></td><td>~${fmt(Math.round(tot.possible))}</td><td>${fmt(tot.killed)}</td><td><div class="pct-cell"><span class="meter"><i style="width:${Math.min(100, eff * 100)}%"></i></span><b>${fmtPct(eff)}</b></div></td></tr></tfoot>
+        </table>`;
+        $('method-estimated').classList.toggle('hidden', !Object.values(RESPAWN).some(r => r.est));
+
+        renderReportChart();
+    }
+
+    /** Słupki miesięczne: szary = możliwe respy, niebieski w środku = zabite; nad słupkiem skuteczność. */
+    function renderReportChart() {
+        const all = data.months.map(m => m.month);
+        const months = all.slice(-12);
+        const rows = months.map(m => ({ m, ...monthTotals(m) }));
+        const W = 1000, H = 260, padL = 34, padR = 6, padT = 22, padB = 26;
+        const max = Math.max(1, ...rows.map(r => Math.max(r.possible, r.killed)));
+        const step = niceStep(max);
+        const top = Math.ceil(max / step) * step;
+        const innerW = W - padL - padR, innerH = H - padT - padB;
+        const slot = innerW / months.length;
+        const trackW = Math.min(52, slot * 0.7), barW = trackW * 0.55;
+        const y = v => padT + innerH - (v / top) * innerH;
+        const current = all[all.length - 1];
+
+        let grid = '';
+        for (let v = 0; v <= top; v += step) {
+            grid += `<line class="gridline" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+        }
+        const roundTop = (x, w, h) => {
+            const by = padT + innerH - h, r = Math.min(4, w / 2, h);
+            return `M${x},${padT + innerH} V${by + r} Q${x},${by} ${x + r},${by} H${x + w - r} Q${x + w},${by} ${x + w},${by + r} V${padT + innerH} Z`;
+        };
+        const cols = rows.map((r, i) => {
+            const cx = padL + slot * i + slot / 2;
+            const hP = (r.possible / top) * innerH, hK = (r.killed / top) * innerH;
+            return `<g class="col" data-i="${i}">
+                <rect class="hover-bg" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${innerH}" fill="transparent" rx="4"/>
+                ${hP > 0 ? `<path class="track" d="${roundTop(cx - trackW / 2, trackW, hP)}"/>` : ''}
+                ${hK > 0 ? `<path class="${r.m === current ? 'partial' : ''}" fill="var(--s1)" d="${roundTop(cx - barW / 2, barW, Math.max(2, hK))}"/>` : ''}
+                <text class="bar-label" x="${cx}" y="${y(Math.max(r.possible, r.killed)) - 6}" text-anchor="middle">${r.possible ? fmtPct(ratio(r.killed, r.possible)) : ''}</text>
+                <text x="${cx}" y="${H - 7}" text-anchor="middle">${monthShort(r.m)}</text>
+                <rect class="hit" x="${padL + slot * i}" y="0" width="${slot}" height="${H}"/>
+            </g>`;
+        }).join('');
+
+        const el = $('report-chart');
+        el.innerHTML = `<div class="chart-wrap">
+            <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Zabite tytany i możliwe respy w kolejnych miesiącach"><g class="axis">${grid}${cols}</g></svg>
+            <div class="tooltip hidden"></div></div>
+            <div class="legend">
+                <span><span class="swatch" style="background:var(--surface-2);outline:1px solid var(--grid)"></span>Możliwe respy</span>
+                <span><span class="swatch" style="background:var(--s1)"></span>Zabite</span>
+                <span class="muted">% nad słupkiem = skuteczność · bieżący miesiąc do dziś</span>
+            </div>`;
+        const wrap = el.querySelector('.chart-wrap');
+        const tip = wrap.querySelector('.tooltip');
+        const svg = wrap.querySelector('svg');
+        wrap.querySelectorAll('.col').forEach(g => {
+            g.addEventListener('mouseenter', () => {
+                const r = rows[Number(g.dataset.i)];
+                const scale = svg.getBoundingClientRect().width / W;
+                tip.innerHTML = `<div class="muted">${esc(monthLong(r.m))}${r.m === current ? ' (do dziś)' : ''}</div>
+                    <div class="t-row">Zabite<b>${fmt(r.killed)}</b></div>
+                    <div class="t-row">Możliwe respy<b>~${fmt(Math.round(r.possible))}</b></div>
+                    <div class="t-row">Skuteczność<b>${fmtPct(ratio(r.killed, r.possible))}</b></div>`;
+                tip.style.left = `${(padL + slot * Number(g.dataset.i) + slot / 2) * scale}px`;
+                tip.style.top = `${y(Math.max(r.possible, r.killed)) * scale}px`;
+                tip.classList.remove('hidden');
+            });
+            g.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+        });
+    }
+
+    function fillReportMonths() {
+        const all = data.months.map(m => m.month);
+        const current = all[all.length - 1];
+        $('report-month').innerHTML = [...all].reverse().map(m => `<option value="${m}">${esc(monthLong(m))}${m === current ? ' (w toku)' : ''}</option>`).join('');
+        // Domyślnie ostatni pełny miesiąc — bieżący jest dopiero w trakcie.
+        $('report-month').value = all.length > 1 ? all[all.length - 2] : current;
+    }
+
+    function showTab(tab) {
+        $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+        $('report-view').classList.toggle('hidden', tab !== 'report');
+        $('compare-view').classList.toggle('hidden', tab !== 'compare');
+        if (tab === 'compare') render();
+    }
+
     function render() {
         assignSlots();
         renderChips();
@@ -646,7 +942,7 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
         const names = [['Tanroth', 300], ['Barbatos Smoczy Strażnik', 285], ['Tezcatlipoca', 258], ['Maddok Magua', 231], ['Przyzywacz Demonów', 204], ['Łowczyni Wspomnień', 177], ['Versus Zoons', 158], ['Piekielny Arcymag', 131], ['Renegat Baulus', 101]];
         const titans = names.map(([name, lvl], ti) => {
             const m = {};
-            months.forEach((k, i) => { m[k] = Math.max(0, Math.round((ti % 4 + 2) * (0.6 + 0.4 * Math.sin(i / 2 + ti)) + (i === months.length - 1 ? -2 : 0))); });
+            months.forEach((k, i) => { m[k] = Math.max(0, Math.round((12 + (ti % 4) * 5) * (0.7 + 0.3 * Math.sin(i / 2 + ti)) * (i === months.length - 1 ? 0.95 : 1))); });
             return { name, lvl, icon: null, total: Object.values(m).reduce((a, b) => a + b, 0), months: m };
         });
         return {
@@ -672,12 +968,19 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
 
         $('loading').classList.add('hidden');
         $('content').classList.remove('hidden');
+        fillReportMonths();
+        renderReport();
         render();
     }
 
     async function start() {
         $('login-btn').addEventListener('click', login);
         $('logout-btn').addEventListener('click', () => { storage.remove(SESSION_KEY); showLogin(); });
+
+        $('tabs').addEventListener('click', e => {
+            const btn = e.target.closest('button'); if (btn) showTab(btn.dataset.tab);
+        });
+        $('report-month').addEventListener('change', renderReport);
 
         $('chips').addEventListener('click', e => {
             const btn = e.target.closest('.chip'); if (!btn) return;
