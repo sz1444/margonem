@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* Kolory serii: pierwsze 3 sloty palety kategorycznej — przechodzą walidację CVD dla wszystkich par w obu motywach. */
 :root {
     color-scheme: light;
     --bg: #f4f5f7;
@@ -20,17 +21,11 @@
     --text-2: #666666;
     --accent: #5865f2;
     --accent-text: #ffffff;
-    --series: #257de0;
-    --series-soft: #9dc8f7;
+    --s1: #257de0;
+    --s2: #f47230;
+    --s3: #00b894;
     --good: #0a7d1e;
     --bad: #c8322f;
-    --heat-0: #f3f6fa;
-    --heat-1: #cce3fd;
-    --heat-2: #9dc8f7;
-    --heat-3: #6aabf1;
-    --heat-4: #338ced;
-    --heat-5: #1b64be;
-    --heat-6: #0e3d7e;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.05);
 }
 @media (prefers-color-scheme: dark) {
@@ -43,17 +38,11 @@
         --grid: rgba(255, 255, 255, 0.07);
         --text: #efefef;
         --text-2: #9c9c9c;
-        --series: #338ced;
-        --series-soft: #1b4a80;
+        --s1: #338ced;
+        --s2: #e76624;
+        --s3: #00a888;
         --good: #3cc35a;
         --bad: #f07070;
-        --heat-0: #1d2025;
-        --heat-1: #13294a;
-        --heat-2: #17396a;
-        --heat-3: #1b4f93;
-        --heat-4: #2468c0;
-        --heat-5: #338ced;
-        --heat-6: #84b9f3;
         --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
     }
 }
@@ -66,17 +55,11 @@
     --grid: rgba(255, 255, 255, 0.07);
     --text: #efefef;
     --text-2: #9c9c9c;
-    --series: #338ced;
-    --series-soft: #1b4a80;
+    --s1: #338ced;
+    --s2: #e76624;
+    --s3: #00a888;
     --good: #3cc35a;
     --bad: #f07070;
-    --heat-0: #1d2025;
-    --heat-1: #13294a;
-    --heat-2: #17396a;
-    --heat-3: #1b4f93;
-    --heat-4: #2468c0;
-    --heat-5: #338ced;
-    --heat-6: #84b9f3;
     --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
@@ -94,12 +77,7 @@ button, select { font: inherit; color: inherit; }
 .muted { color: var(--text-2); }
 
 /* ---------- logowanie ---------- */
-.login {
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-}
+.login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
 .login-card {
     width: 100%;
     max-width: 380px;
@@ -125,22 +103,11 @@ button, select { font: inherit; color: inherit; }
     cursor: pointer;
 }
 .btn-discord:hover { filter: brightness(1.08); }
-.error {
-    margin-top: 16px;
-    font-size: 13px;
-    color: var(--bad);
-}
+.error { margin-top: 16px; font-size: 13px; color: var(--bad); }
 
 /* ---------- układ ---------- */
 .app { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
-.topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-    flex-wrap: wrap;
-}
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .topbar h1 { font-size: 20px; margin: 0; }
 .topbar .meta { font-size: 12px; }
 .user { display: flex; align-items: center; gap: 10px; font-size: 13px; }
@@ -162,17 +129,29 @@ button, select { font: inherit; color: inherit; }
     margin-bottom: 16px;
     min-width: 0;
 }
-.card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-}
 .card h2 { font-size: 15px; margin: 0; }
-.card .sub { font-size: 12px; margin-top: 2px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 
+/* ---------- filtr ---------- */
+.filter-label { font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.chip .lvl { font-size: 11px; color: var(--text-2); }
+.chip[aria-pressed="true"] { background: var(--surface); border-color: var(--text-2); font-weight: 600; }
+.chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); opacity: .35; }
+.chip[aria-pressed="true"] .dot { opacity: 1; }
+.chip.all { font-weight: 500; }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 2px; }
 .seg button {
     border: 0;
@@ -184,30 +163,34 @@ button, select { font: inherit; color: inherit; }
     color: var(--text-2);
 }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.seg button:disabled { opacity: .4; cursor: not-allowed; }
+.hint { font-size: 12px; color: var(--text-2); }
 
-/* ---------- KPI ---------- */
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.kpi { margin: 0; }
-.kpi .label { font-size: 12px; color: var(--text-2); }
-.kpi .value { font-size: 28px; font-weight: 700; margin-top: 4px; line-height: 1.1; }
-.kpi .note { font-size: 12px; margin-top: 6px; color: var(--text-2); }
-.delta { font-weight: 600; }
+/* ---------- podsumowanie wybranych ---------- */
+.summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.summary .card { margin: 0; }
+.sum-name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.sum-row { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+.sum-row .value { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.sum-note { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+.delta { font-weight: 600; font-size: 13px; }
 .delta.up { color: var(--good); }
 .delta.down { color: var(--bad); }
-@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ---------- wykres ---------- */
+/* ---------- wykresy ---------- */
 .chart-wrap { position: relative; }
 .chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart-wrap .axis text { fill: var(--text-2); font-size: 11px; }
 .chart-wrap .gridline { stroke: var(--grid); }
-.chart-wrap .bar { fill: var(--series); }
-.chart-wrap .bar.partial { fill: url(#partial-hatch); stroke: var(--series); stroke-width: 1.5; }
-.chart-wrap .bar-label { fill: var(--text); font-size: 11px; font-weight: 600; }
-.chart-wrap .hit { fill: transparent; cursor: default; }
-.chart-wrap .hit:hover + .bar, .chart-wrap .col:hover .bar { opacity: .85; }
+.chart-wrap .bar-label { fill: var(--text); font-size: 10px; font-weight: 600; }
+.chart-wrap .hit { fill: transparent; }
+.chart-wrap .col:hover .hover-bg { fill: var(--grid); }
+.chart-wrap .partial { opacity: .45; }
 .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin-top: 8px; flex-wrap: wrap; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.multiple h3 { font-size: 13px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
 .tooltip {
     position: absolute;
     pointer-events: none;
@@ -221,49 +204,19 @@ button, select { font: inherit; color: inherit; }
     z-index: 5;
     transform: translate(-50%, calc(-100% - 10px));
 }
-.tooltip b { font-size: 14px; }
+.tooltip .t-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.tooltip .t-row b { margin-left: auto; padding-left: 12px; }
 
-/* ---------- tabele ---------- */
+/* ---------- tabela ---------- */
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .03em; }
 th:first-child, td:first-child { text-align: left; }
 tbody tr:last-child td { border-bottom: 0; }
-tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom: 0; }
-.titan { display: flex; align-items: center; gap: 8px; }
-.titan img { width: 24px; height: 24px; object-fit: contain; }
-.lvl { font-size: 11px; color: var(--text-2); }
-
-.compare-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
-.compare-controls select {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 5px 8px;
-}
-.bar-inline { display: inline-block; height: 8px; border-radius: 2px; background: var(--series); vertical-align: middle; }
-
-/* heatmapa */
-.heat td.cell { text-align: center; padding: 3px; }
-.heat td.cell span {
-    display: block;
-    min-width: 34px;
-    padding: 5px 0;
-    border-radius: 4px;
-    font-size: 12px;
-}
-.heat th { text-align: center; }
-.heat th:first-child { text-align: left; }
-
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
-.rank { display: grid; gap: 6px; }
-.rank-row { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
-.rank-row .n { color: var(--text-2); font-size: 12px; }
-.rank-row .track { position: relative; }
-.rank-row .track .bar-inline { position: absolute; left: 0; bottom: -4px; height: 3px; }
-.empty { padding: 24px; text-align: center; color: var(--text-2); font-size: 13px; }
+td .delta { font-size: 12px; margin-left: 6px; }
+th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
+.empty { padding: 32px; text-align: center; color: var(--text-2); font-size: 13px; }
 .loading { padding: 80px 16px; text-align: center; color: var(--text-2); }
 </style>
 </head>
@@ -286,7 +239,7 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
 <main id="app" class="app hidden">
     <header class="topbar">
         <div>
-            <h1>Zabite tytany</h1>
+            <h1>Zabite tytany — miesiąc do miesiąca</h1>
             <div class="meta muted" id="meta"></div>
         </div>
         <div class="user">
@@ -299,69 +252,41 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
     <div id="load-error" class="card empty hidden"></div>
 
     <div id="content" class="hidden">
-        <section class="kpis" id="kpis"></section>
-
         <section class="card">
-            <div class="card-head">
-                <div>
-                    <h2>Zabite tytany miesiąc po miesiącu</h2>
-                    <div class="sub muted">Liczba unikalnych zabić tytanów przez gildię w każdym miesiącu</div>
-                </div>
+            <div class="filter-label">Wybierz tytany do porównania</div>
+            <div class="chips" id="chips"></div>
+            <div class="controls">
                 <div class="seg" id="range-seg">
+                    <button type="button" data-range="6" aria-pressed="false">6 mies.</button>
                     <button type="button" data-range="12" aria-pressed="true">12 mies.</button>
                     <button type="button" data-range="all" aria-pressed="false">Wszystko</button>
                 </div>
-            </div>
-            <div class="chart-wrap" id="chart"></div>
-            <div class="legend">
-                <span><i style="background: var(--series)"></i>Pełny miesiąc</span>
-                <span><i style="background: var(--series-soft); outline: 1.5px solid var(--series); outline-offset: -1.5px"></i>Bieżący miesiąc (w toku)</span>
+                <div class="seg" id="view-seg">
+                    <button type="button" data-view="together" aria-pressed="true">Razem</button>
+                    <button type="button" data-view="separate" aria-pressed="false">Osobno</button>
+                </div>
+                <span class="hint" id="view-hint"></span>
             </div>
         </section>
 
-        <section class="card">
-            <div class="card-head">
-                <div>
-                    <h2>Porównanie miesięcy</h2>
-                    <div class="sub muted">Wybierz dwa miesiące — zmiana liczona dla każdego tytana</div>
-                </div>
-                <div class="compare-controls">
-                    <select id="month-a" aria-label="Miesiąc porównywany"></select>
-                    <span class="muted">vs</span>
-                    <select id="month-b" aria-label="Miesiąc bazowy"></select>
-                </div>
-            </div>
-            <div class="table-scroll" id="compare"></div>
-        </section>
+        <div id="selected-content">
+            <section class="summary" id="summary"></section>
 
-        <section class="card">
-            <div class="card-head">
-                <div>
-                    <h2>Tytany × miesiące</h2>
-                    <div class="sub muted">Ciemniejsze pole = więcej zabić</div>
-                </div>
-            </div>
-            <div class="table-scroll" id="heatmap"></div>
-        </section>
-
-        <div class="two-col">
             <section class="card">
                 <div class="card-head">
-                    <h2>Zmiana miesiąc do miesiąca</h2>
+                    <h2>Zabicia w kolejnych miesiącach</h2>
                 </div>
-                <div class="table-scroll" id="months-table"></div>
+                <div id="charts"></div>
             </section>
+
             <section class="card">
                 <div class="card-head">
-                    <h2>Najwięcej udziałów w tytanach</h2>
-                    <div class="seg" id="killers-seg">
-                        <button type="button" data-k="last30d" aria-pressed="true">30 dni</button>
-                        <button type="button" data-k="all" aria-pressed="false">Całość</button>
-                    </div>
+                    <h2>Miesiąc do miesiąca</h2>
                 </div>
-                <div id="killers"></div>
+                <div class="table-scroll" id="table"></div>
             </section>
         </div>
+        <div id="nothing" class="card empty hidden">Zaznacz co najmniej jednego tytana.</div>
     </div>
 </main>
 
@@ -371,6 +296,7 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
 
     // ---------- sesja (ta sama co w tajnych dodatkach: api/hidden/login → callback → refresh) ----------
     const SESSION_KEY = 'stats_session';
+    const PREFS_KEY = 'stats_prefs';
     const AUTH_HASH_PREFIX = '#hidden=';
     const REFRESH_MARGIN = 60 * 1000;
 
@@ -389,10 +315,10 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
         empty: 'Lootlog nie ma jeszcze żadnych zabitych tytanów.',
     };
 
-    const store = {
-        get() { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } },
-        set(v) { try { localStorage.setItem(SESSION_KEY, JSON.stringify(v)); } catch {} },
-        clear() { try { localStorage.removeItem(SESSION_KEY); } catch {} },
+    const storage = {
+        get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+        set(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} },
+        remove(key) { try { localStorage.removeItem(key); } catch {} },
     };
 
     function consumeAuthResult() {
@@ -402,7 +328,7 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
         try {
             const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/'));
             const result = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
-            if (result.session) store.set(result.session);
+            if (result.session) storage.set(SESSION_KEY, result.session);
             return { error: result.error };
         } catch {
             return { error: 'server' };
@@ -422,22 +348,22 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
         }
         if (res.ok) {
             const fresh = await res.json();
-            store.set(fresh);
+            storage.set(SESSION_KEY, fresh);
             return { session: fresh };
         }
         if (res.status === 401 || res.status === 403) {
             // Inna karta mogła już odświeżyć sesję (Discord rotuje refresh tokeny).
-            const current = store.get();
+            const current = storage.get(SESSION_KEY);
             if (current && current.refreshToken !== session.refreshToken) return { session: current };
             const body = await res.json().catch(() => ({}));
-            store.clear();
+            storage.remove(SESSION_KEY);
             return { error: body.error === 'no_role' ? 'no_role' : 'revoked' };
         }
         return { error: 'server' };
     }
 
     async function getSession(force = false) {
-        const session = store.get();
+        const session = storage.get(SESSION_KEY);
         if (!session) return {};
         if (!force && session.expiresAt - Date.now() > REFRESH_MARGIN) return { session };
         return refreshSession(session);
@@ -456,132 +382,12 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
     const monthLong = key => { const [y, m] = key.split('-'); return `${MONTHS_PL[m - 1]} ${y}`; };
     const monthShort = key => { const [y, m] = key.split('-'); return `${MONTHS_SHORT[m - 1]} ’${y.slice(2)}`; };
 
-    function deltaHtml(cur, prev, { pctOnly = false } = {}) {
+    function deltaHtml(cur, prev) {
         const diff = cur - prev;
-        if (diff === 0) return `<span class="delta muted">0</span>`;
+        if (diff === 0) return `<span class="delta muted">±0</span>`;
         const cls = diff > 0 ? 'up' : 'down';
-        const arrow = diff > 0 ? '▲' : '▼';
         const pct = prev > 0 ? ` (${diff > 0 ? '+' : ''}${Math.round((diff / prev) * 100)}%)` : '';
-        const text = pctOnly ? (prev > 0 ? `${diff > 0 ? '+' : ''}${Math.round((diff / prev) * 100)}%` : `${diff > 0 ? '+' : ''}${diff}`) : `${diff > 0 ? '+' : ''}${fmt(diff)}${pct}`;
-        return `<span class="delta ${cls}">${arrow} ${text}</span>`;
-    }
-
-    // Bieżący miesiąc jest niepełny — do uczciwego porównania liczymy tempo na pełny miesiąc.
-    function currentMonthProgress() {
-        const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Warsaw' }));
-        const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        const elapsed = now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440;
-        return { days, elapsed: Math.max(elapsed, 0.5), day: now.getDate() };
-    }
-
-    // ---------- renderowanie ----------
-    let data = null;
-    let chartRange = '12';
-    let killersKey = 'last30d';
-
-    function renderKpis() {
-        const months = data.months;
-        const cur = months[months.length - 1] || { kills: 0, month: '' };
-        const prev = months[months.length - 2] || { kills: 0, month: '' };
-        const prog = currentMonthProgress();
-        const projected = Math.round((cur.kills / prog.elapsed) * prog.days);
-        const full = months.slice(0, -1).filter(m => m.kills > 0);
-        const best = full.reduce((a, b) => (b.kills > (a?.kills ?? -1) ? b : a), null);
-        const avg = full.length ? Math.round(full.slice(-6).reduce((s, m) => s + m.kills, 0) / Math.min(full.length, 6)) : 0;
-
-        $('kpis').innerHTML = `
-            <div class="card kpi">
-                <div class="label">${esc(monthLong(cur.month))} (dzień ${prog.day} z ${prog.days})</div>
-                <div class="value">${fmt(cur.kills)}</div>
-                <div class="note">Tempo na cały miesiąc: <b>~${fmt(projected)}</b> ${deltaHtml(projected, prev.kills, { pctOnly: true })}</div>
-            </div>
-            <div class="card kpi">
-                <div class="label">${esc(monthLong(prev.month))}</div>
-                <div class="value">${fmt(prev.kills)}</div>
-                <div class="note">vs poprzedni: ${deltaHtml(prev.kills, (months[months.length - 3] || { kills: 0 }).kills)}</div>
-            </div>
-            <div class="card kpi">
-                <div class="label">Średnio / miesiąc (ost. 6 pełnych)</div>
-                <div class="value">${fmt(avg)}</div>
-                <div class="note">Rekord: ${best ? `<b>${fmt(best.kills)}</b> — ${esc(monthLong(best.month))}` : '—'}</div>
-            </div>
-            <div class="card kpi">
-                <div class="label">Łącznie</div>
-                <div class="value">${fmt(data.totalKills)}</div>
-                <div class="note">${data.untimedKills ? `w tym ${fmt(data.untimedKills)} bez daty` : `od ${esc(monthLong(months[0]?.month || cur.month))}`}</div>
-            </div>`;
-    }
-
-    function renderChart() {
-        const all = data.months;
-        const months = chartRange === 'all' ? all : all.slice(-12);
-        const el = $('chart');
-        const W = 1000, H = 280, padL = 36, padR = 8, padT = 22, padB = 28;
-        const max = Math.max(1, ...months.map(m => m.kills));
-        const step = niceStep(max);
-        const top = Math.ceil(max / step) * step;
-        const innerW = W - padL - padR, innerH = H - padT - padB;
-        const slot = innerW / months.length;
-        const barW = Math.max(4, Math.min(48, slot - 2));
-        const y = v => padT + innerH - (v / top) * innerH;
-        const labelEvery = Math.ceil(months.length / 14);
-
-        let grid = '';
-        for (let v = 0; v <= top; v += step) {
-            grid += `<line class="gridline" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
-            grid += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
-        }
-
-        let bars = '';
-        months.forEach((m, i) => {
-            const cx = padL + slot * i + slot / 2;
-            const h = Math.max(m.kills ? 2 : 0, innerH - (y(m.kills) - padT));
-            const x = cx - barW / 2, by = padT + innerH - h;
-            const r = Math.min(4, barW / 2, h);
-            const partial = i === months.length - 1 && all[all.length - 1] === m;
-            // Zaokrąglona tylko góra słupka, dół przy osi.
-            const path = h > 0
-                ? `M${x},${padT + innerH} V${by + r} Q${x},${by} ${x + r},${by} H${x + barW - r} Q${x + barW},${by} ${x + barW},${by + r} V${padT + innerH} Z`
-                : '';
-            bars += `<g class="col" data-i="${i}">
-                <rect class="hit" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${innerH}"/>
-                ${path ? `<path class="bar${partial ? ' partial' : ''}" d="${path}"/>` : ''}
-                ${months.length <= 18 && m.kills ? `<text class="bar-label" x="${cx}" y="${by - 5}" text-anchor="middle">${m.kills}</text>` : ''}
-                ${i % labelEvery === 0 || i === months.length - 1 ? `<text x="${cx}" y="${H - 8}" text-anchor="middle">${monthShort(m.month)}</text>` : ''}
-            </g>`;
-        });
-
-        el.innerHTML = `
-            <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Zabite tytany w kolejnych miesiącach">
-                <defs>
-                    <pattern id="partial-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                        <rect width="6" height="6" fill="var(--series-soft)"/>
-                        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--series)" stroke-width="2"/>
-                    </pattern>
-                </defs>
-                <g class="axis">${grid}${bars}</g>
-            </svg>
-            <div class="tooltip hidden" id="tip"></div>`;
-
-        const tip = el.querySelector('#tip');
-        const svg = el.querySelector('svg');
-        el.querySelectorAll('.col').forEach(g => {
-            g.addEventListener('mouseenter', () => {
-                const i = Number(g.dataset.i);
-                const m = months[i];
-                const globalIdx = all.indexOf(m);
-                const prev = all[globalIdx - 1];
-                const partial = globalIdx === all.length - 1;
-                const scale = svg.getBoundingClientRect().width / W;
-                tip.innerHTML = `<div class="muted">${esc(monthLong(m.month))}${partial ? ' (w toku)' : ''}</div>
-                    <b>${fmt(m.kills)}</b> zabić
-                    ${prev ? `<div>vs ${esc(monthLong(prev.month))}: ${deltaHtml(m.kills, prev.kills)}</div>` : ''}`;
-                tip.style.left = `${(padL + slot * i + slot / 2) * scale}px`;
-                tip.style.top = `${y(m.kills) * scale}px`;
-                tip.classList.remove('hidden');
-            });
-            g.addEventListener('mouseleave', () => tip.classList.add('hidden'));
-        });
+        return `<span class="delta ${cls}">${diff > 0 ? '▲ +' : '▼ '}${fmt(diff)}${pct}</span>`;
     }
 
     function niceStep(max) {
@@ -591,92 +397,216 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
         return Math.max(1, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow);
     }
 
-    function titanCell(t) {
-        return `<div class="titan">${t.icon ? `<img src="${esc(t.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<div>${esc(t.name)} <span class="lvl">${t.lvl} lvl</span></div></div>`;
+    // ---------- stan ----------
+    const MAX_TOGETHER = 3;
+    const SLOT_COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)'];
+    const ALL_ID = 'all';
+
+    let data = null;
+    // Kolejność zaznaczenia = przydział koloru; kolor zostaje przy tytanie, dopóki jest zaznaczony.
+    let selected = [];
+    let range = '12';
+    let view = 'together';
+
+    const seriesList = () => [
+        { id: ALL_ID, name: 'Wszystkie tytany', lvl: null, months: Object.fromEntries(data.months.map(m => [m.month, m.kills])) },
+        ...data.titans.map(t => ({ id: String(t.lvl), name: t.name, lvl: t.lvl, months: t.months })),
+    ];
+    const seriesById = id => seriesList().find(s => s.id === id);
+
+    function colorFor(id) {
+        const slot = slotOf(id);
+        return slot >= 0 && effectiveView() === 'together' ? SLOT_COLORS[slot] : 'var(--s1)';
+    }
+    // Sloty kolorów 0..2 przydzielane po kolei; zwolniony slot dostaje następny zaznaczony tytan.
+    let slots = {};
+    function assignSlots() {
+        const used = new Set();
+        const next = {};
+        for (const id of selected) if (slots[id] !== undefined && slots[id] < MAX_TOGETHER) { next[id] = slots[id]; used.add(slots[id]); }
+        for (const id of selected) {
+            if (next[id] !== undefined) continue;
+            let s = 0; while (used.has(s)) s++;
+            next[id] = s; used.add(s);
+        }
+        slots = next;
+    }
+    const slotOf = id => (slots[id] ?? -1);
+
+    const effectiveView = () => (selected.length > MAX_TOGETHER ? 'separate' : view);
+
+    function savePrefs() { storage.set(PREFS_KEY, { selected, range, view }); }
+
+    // ---------- renderowanie ----------
+    function renderChips() {
+        $('chips').innerHTML = seriesList().map(s => {
+            const on = selected.includes(s.id);
+            const dot = on ? `style="background:${colorFor(s.id)}"` : '';
+            return `<button type="button" class="chip${s.id === ALL_ID ? ' all' : ''}" data-id="${esc(s.id)}" aria-pressed="${on}">
+                <span class="dot" ${dot}></span>${esc(s.name)}${s.lvl ? ` <span class="lvl">${s.lvl}</span>` : ''}
+            </button>`;
+        }).join('');
     }
 
-    function renderCompare() {
-        const a = $('month-a').value, b = $('month-b').value;
-        const rows = data.titans.map(t => ({ t, a: t.months[a] || 0, b: t.months[b] || 0 }));
-        const totalA = data.months.find(m => m.month === a)?.kills || 0;
-        const totalB = data.months.find(m => m.month === b)?.kills || 0;
-        const max = Math.max(1, ...rows.flatMap(r => [r.a, r.b]));
-        const isCurrent = a === data.months[data.months.length - 1].month || b === data.months[data.months.length - 1].month;
-
-        $('compare').innerHTML = rows.length ? `
-            <table>
-                <thead><tr><th>Tytan</th><th>${esc(monthLong(a))}</th><th>${esc(monthLong(b))}</th><th>Zmiana</th></tr></thead>
-                <tbody>${rows.map(r => `<tr>
-                    <td>${titanCell(r.t)}</td>
-                    <td>${fmt(r.a)} <span class="bar-inline" style="width:${Math.round((r.a / max) * 60)}px"></span></td>
-                    <td>${fmt(r.b)} <span class="bar-inline" style="width:${Math.round((r.b / max) * 60)}px; opacity:.45"></span></td>
-                    <td>${deltaHtml(r.a, r.b)}</td>
-                </tr>`).join('')}</tbody>
-                <tfoot><tr><td>Razem</td><td>${fmt(totalA)}</td><td>${fmt(totalB)}</td><td>${deltaHtml(totalA, totalB)}</td></tr></tfoot>
-            </table>
-            ${isCurrent ? '<div class="sub muted" style="margin-top:8px">Uwaga: bieżący miesiąc jeszcze trwa.</div>' : ''}`
-            : '<div class="empty">Brak danych o tytanach.</div>';
+    function visibleMonths() {
+        const all = data.months.map(m => m.month);
+        return range === 'all' ? all : all.slice(-Number(range));
     }
 
-    function renderHeatmap() {
-        const months = data.months.slice(-12);
-        const max = Math.max(1, ...data.titans.flatMap(t => months.map(m => t.months[m.month] || 0)));
-        const level = v => (v ? Math.min(6, 1 + Math.floor((v / max) * 5.999)) : 0);
-        const ink = l => (l >= 4 ? '#ffffff' : 'var(--text)');
-        $('heatmap').innerHTML = data.titans.length ? `
-            <table class="heat">
-                <thead><tr><th>Tytan</th>${months.map(m => `<th>${monthShort(m.month)}</th>`).join('')}<th>Razem</th></tr></thead>
-                <tbody>${data.titans.map(t => `<tr>
-                    <td>${titanCell(t)}</td>
-                    ${months.map(m => { const v = t.months[m.month] || 0; const l = level(v); return `<td class="cell"><span title="${esc(t.name)} — ${esc(monthLong(m.month))}: ${v}" style="background:var(--heat-${l});color:${v ? ink(l) : 'var(--text-2)'}">${v || '·'}</span></td>`; }).join('')}
-                    <td><b>${fmt(t.total)}</b></td>
-                </tr>`).join('')}</tbody>
-            </table>` : '<div class="empty">Brak danych o tytanach.</div>';
+    function renderControls() {
+        const forced = selected.length > MAX_TOGETHER;
+        const v = effectiveView();
+        $('view-seg').querySelectorAll('button').forEach(b => {
+            b.setAttribute('aria-pressed', String(b.dataset.view === v));
+            b.disabled = forced && b.dataset.view === 'together';
+        });
+        $('view-hint').textContent = forced ? `Na jednym wykresie maks. ${MAX_TOGETHER} tytany — pokazuję osobno.` : '';
+        $('range-seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range === range)));
     }
 
-    function renderMonthsTable() {
-        const rows = [...data.months].reverse();
-        $('months-table').innerHTML = `
-            <table>
-                <thead><tr><th>Miesiąc</th><th>Zabicia</th><th>vs poprzedni</th></tr></thead>
-                <tbody>${rows.map((m, i) => {
-                    const prev = rows[i + 1];
-                    return `<tr><td>${esc(monthLong(m.month))}${i === 0 ? ' <span class="muted">(w toku)</span>' : ''}</td><td>${fmt(m.kills)}</td><td>${prev ? deltaHtml(m.kills, prev.kills) : '—'}</td></tr>`;
-                }).join('')}</tbody>
-            </table>`;
+    function renderSummary(series) {
+        const all = data.months.map(m => m.month);
+        const cur = all[all.length - 1], last = all[all.length - 2], before = all[all.length - 3];
+        $('summary').innerHTML = series.map(s => {
+            const vLast = s.months[last] || 0, vBefore = s.months[before] || 0, vCur = s.months[cur] || 0;
+            return `<div class="card">
+                <div class="sum-name"><span class="swatch" style="background:${colorFor(s.id)}"></span>${esc(s.name)}</div>
+                <div class="sum-row"><span class="value">${fmt(vLast)}</span>${last && before ? deltaHtml(vLast, vBefore) : ''}</div>
+                <div class="sum-note">${last ? esc(monthLong(last)) : ''}${before ? ` vs ${esc(monthLong(before))}` : ''}</div>
+                <div class="sum-note">${esc(monthLong(cur))} (w toku): <b>${fmt(vCur)}</b></div>
+            </div>`;
+        }).join('');
     }
 
-    function renderKillers() {
-        const list = data.topKillers[killersKey] || [];
-        const max = Math.max(1, ...list.map(k => k.kills));
-        $('killers').innerHTML = list.length ? `<div class="rank">${list.map((k, i) => `
-            <div class="rank-row">
-                <span class="n">${i + 1}.</span>
-                <span class="track">${esc(k.name)}<span class="bar-inline" style="width:${Math.round((k.kills / max) * 100)}%"></span></span>
-                <b>${fmt(k.kills)}</b>
-            </div>`).join('')}</div>` : '<div class="empty">Brak danych.</div>';
+    /** Słupki pogrupowane po miesiącach; jedna seria = jeden kolor. */
+    function barChart(series, months, { height = 280, yMax } = {}) {
+        const W = 1000, H = height, padL = 34, padR = 6, padT = 18, padB = 26;
+        const max = yMax ?? Math.max(1, ...series.flatMap(s => months.map(m => s.months[m] || 0)));
+        const step = niceStep(max);
+        const top = Math.ceil(max / step) * step;
+        const innerW = W - padL - padR, innerH = H - padT - padB;
+        const slot = innerW / months.length;
+        const groupW = Math.min(slot * 0.78, 34 * series.length + 2 * (series.length - 1));
+        const gap = series.length > 1 ? 2 : 0;
+        const barW = Math.max(2, (groupW - gap * (series.length - 1)) / series.length);
+        const y = v => padT + innerH - (v / top) * innerH;
+        const labelEvery = Math.ceil(months.length / 14);
+        const showValues = months.length * series.length <= 40;
+        const currentMonth = data.months[data.months.length - 1].month;
+
+        let grid = '';
+        for (let v = 0; v <= top; v += step) {
+            grid += `<line class="gridline" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
+            grid += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+        }
+
+        let cols = '';
+        months.forEach((m, i) => {
+            const x0 = padL + slot * i;
+            const gx = x0 + (slot - groupW) / 2;
+            let bars = '';
+            series.forEach((s, si) => {
+                const v = s.months[m] || 0;
+                if (!v) return;
+                const h = Math.max(2, (v / top) * innerH);
+                const x = gx + si * (barW + gap), by = padT + innerH - h;
+                const r = Math.min(4, barW / 2, h);
+                bars += `<path class="${m === currentMonth ? 'partial' : ''}" fill="${colorFor(s.id)}" d="M${x},${padT + innerH} V${by + r} Q${x},${by} ${x + r},${by} H${x + barW - r} Q${x + barW},${by} ${x + barW},${by + r} V${padT + innerH} Z"/>`;
+                if (showValues) bars += `<text class="bar-label" x="${x + barW / 2}" y="${by - 4}" text-anchor="middle">${v}</text>`;
+            });
+            cols += `<g class="col" data-m="${m}" data-x="${x0 + slot / 2}">
+                <rect class="hover-bg" x="${x0}" y="${padT}" width="${slot}" height="${innerH}" fill="transparent" rx="4"/>
+                ${bars}
+                ${i % labelEvery === 0 || i === months.length - 1 ? `<text x="${x0 + slot / 2}" y="${H - 7}" text-anchor="middle">${monthShort(m)}</text>` : ''}
+                <rect class="hit" x="${x0}" y="0" width="${slot}" height="${H}"/>
+            </g>`;
+        });
+
+        const wrap = document.createElement('div');
+        wrap.className = 'chart-wrap';
+        wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Zabicia tytanów w kolejnych miesiącach">
+                <g class="axis">${grid}${cols}</g>
+            </svg><div class="tooltip hidden"></div>`;
+
+        const tip = wrap.querySelector('.tooltip');
+        const svg = wrap.querySelector('svg');
+        const allMonths = data.months.map(x => x.month);
+        wrap.querySelectorAll('.col').forEach(g => {
+            g.addEventListener('mouseenter', () => {
+                const m = g.dataset.m;
+                const prev = allMonths[allMonths.indexOf(m) - 1];
+                const scale = svg.getBoundingClientRect().width / W;
+                const peak = Math.max(...series.map(s => s.months[m] || 0));
+                tip.innerHTML = `<div class="muted">${esc(monthLong(m))}${m === currentMonth ? ' (w toku)' : ''}</div>` +
+                    series.map(s => `<div class="t-row"><span class="swatch" style="background:${colorFor(s.id)}"></span>${esc(s.name)}<b>${fmt(s.months[m] || 0)}</b>${prev ? deltaHtml(s.months[m] || 0, s.months[prev] || 0) : ''}</div>`).join('') +
+                    (prev ? `<div class="muted" style="margin-top:4px">zmiana vs ${esc(monthLong(prev))}</div>` : '');
+                tip.style.left = `${Number(g.dataset.x) * scale}px`;
+                tip.style.top = `${y(peak) * scale}px`;
+                tip.classList.remove('hidden');
+            });
+            g.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+        });
+        return wrap;
     }
 
-    function fillMonthSelects() {
-        const opts = [...data.months].reverse().map(m => `<option value="${m.month}">${esc(monthLong(m.month))}</option>`).join('');
-        $('month-a').innerHTML = opts;
-        $('month-b').innerHTML = opts;
-        const n = data.months.length;
-        // Domyślnie: ostatni pełny miesiąc vs przedostatni (bieżący jest niepełny).
-        $('month-a').value = data.months[Math.max(0, n - 2)].month;
-        $('month-b').value = data.months[Math.max(0, n - 3)].month;
+    function renderCharts(series) {
+        const months = visibleMonths();
+        const el = $('charts');
+        el.innerHTML = '';
+        if (effectiveView() === 'together') {
+            el.appendChild(barChart(series, months));
+            if (series.length > 1) {
+                const legend = document.createElement('div');
+                legend.className = 'legend';
+                legend.innerHTML = series.map(s => `<span><span class="swatch" style="background:${colorFor(s.id)}"></span>${esc(s.name)}</span>`).join('') +
+                    '<span class="muted">bieżący miesiąc półprzezroczysty</span>';
+                el.appendChild(legend);
+            } else {
+                el.insertAdjacentHTML('beforeend', '<div class="legend"><span class="muted">bieżący miesiąc półprzezroczysty</span></div>');
+            }
+            return;
+        }
+        // Osobno: wspólna skala Y, żeby wysokości słupków dało się porównać między wykresami.
+        const yMax = Math.max(1, ...series.flatMap(s => months.map(m => s.months[m] || 0)));
+        const grid = document.createElement('div');
+        grid.className = 'multiples';
+        for (const s of series) {
+            const box = document.createElement('div');
+            box.className = 'multiple';
+            box.innerHTML = `<h3>${esc(s.name)}${s.lvl ? ` <span class="muted" style="font-weight:400">${s.lvl} lvl</span>` : ''}</h3>`;
+            box.appendChild(barChart([s], months, { height: 220, yMax }));
+            grid.appendChild(box);
+        }
+        el.appendChild(grid);
     }
 
-    function renderAll() {
-        const generated = new Date(data.generatedAt).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
-        $('meta').textContent = `Dane z Lootloga${data.world ? ` · świat ${data.world}` : ''} · odświeżone ${generated}`;
-        renderKpis();
-        renderChart();
-        fillMonthSelects();
-        renderCompare();
-        renderHeatmap();
-        renderMonthsTable();
-        renderKillers();
+    function renderTable(series) {
+        const all = data.months.map(m => m.month);
+        const months = visibleMonths().slice().reverse();
+        const current = all[all.length - 1];
+        $('table').innerHTML = `<table>
+            <thead><tr><th>Miesiąc</th>${series.map(s => `<th><span class="swatch" style="background:${colorFor(s.id)}"></span>${esc(s.name)}</th>`).join('')}</tr></thead>
+            <tbody>${months.map(m => {
+                const prev = all[all.indexOf(m) - 1];
+                return `<tr><td>${esc(monthLong(m))}${m === current ? ' <span class="muted">(w toku)</span>' : ''}</td>${series.map(s => {
+                    const v = s.months[m] || 0;
+                    return `<td>${fmt(v)}${prev ? deltaHtml(v, s.months[prev] || 0) : ''}</td>`;
+                }).join('')}</tr>`;
+            }).join('')}</tbody>
+        </table>`;
+    }
+
+    function render() {
+        assignSlots();
+        renderChips();
+        renderControls();
+        const series = selected.map(seriesById).filter(Boolean);
+        $('selected-content').classList.toggle('hidden', !series.length);
+        $('nothing').classList.toggle('hidden', !!series.length);
+        if (!series.length) return;
+        renderSummary(series);
+        renderCharts(series);
+        renderTable(series);
     }
 
     // ---------- start ----------
@@ -706,7 +636,7 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
         return res.ok ? { data: body } : { error: body.error || 'server' };
     }
 
-    async function loadDemo() {
+    function demoData() {
         const months = [];
         const now = new Date();
         for (let i = 17; i >= 0; i--) {
@@ -724,43 +654,53 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
             totalKills: titans.reduce((s, t) => s + t.total, 0),
             months: months.map(k => ({ month: k, kills: titans.reduce((s, t) => s + (t.months[k] || 0), 0) })),
             titans,
-            topKillers: {
-                last30d: ['Groli', 'Abc', 'Xyz', 'Lorem', 'Ipsum'].map((name, i) => ({ name, kills: 30 - i * 5 })),
-                all: ['Groli', 'Xyz', 'Abc', 'Ipsum', 'Lorem'].map((name, i) => ({ name, kills: 300 - i * 40 })),
-            },
         };
+    }
+
+    function showData(result) {
+        data = result;
+        const generated = new Date(data.generatedAt).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
+        $('meta').textContent = `Dane z Lootloga${data.world ? ` · świat ${data.world}` : ''} · odświeżone ${generated}`;
+
+        const valid = new Set(seriesList().map(s => s.id));
+        const prefs = storage.get(PREFS_KEY) || {};
+        selected = (prefs.selected || []).filter(id => valid.has(id));
+        // Domyślnie: dwa najwyższe tytany.
+        if (!selected.length) selected = data.titans.slice(-2).map(t => String(t.lvl)).reverse();
+        if (['6', '12', 'all'].includes(prefs.range)) range = prefs.range;
+        if (['together', 'separate'].includes(prefs.view)) view = prefs.view;
+
+        $('loading').classList.add('hidden');
+        $('content').classList.remove('hidden');
+        render();
     }
 
     async function start() {
         $('login-btn').addEventListener('click', login);
-        $('logout-btn').addEventListener('click', () => { store.clear(); showLogin(); });
+        $('logout-btn').addEventListener('click', () => { storage.remove(SESSION_KEY); showLogin(); });
 
+        $('chips').addEventListener('click', e => {
+            const btn = e.target.closest('.chip'); if (!btn) return;
+            const id = btn.dataset.id;
+            selected = selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id];
+            savePrefs();
+            render();
+        });
         $('range-seg').addEventListener('click', e => {
             const btn = e.target.closest('button'); if (!btn) return;
-            chartRange = btn.dataset.range;
-            $('range-seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-            renderChart();
+            range = btn.dataset.range; savePrefs(); render();
         });
-        $('killers-seg').addEventListener('click', e => {
-            const btn = e.target.closest('button'); if (!btn) return;
-            killersKey = btn.dataset.k;
-            $('killers-seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-            renderKillers();
+        $('view-seg').addEventListener('click', e => {
+            const btn = e.target.closest('button'); if (!btn || btn.disabled) return;
+            view = btn.dataset.view; savePrefs(); render();
         });
-        $('month-a').addEventListener('change', renderCompare);
-        $('month-b').addEventListener('change', renderCompare);
-        let resizeTimer;
-        window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && renderChart(), 150); });
 
         // Podgląd lokalny bez logowania i klucza Lootloga: /stats?demo=1 (tylko localhost / plik).
         const isLocal = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
         if (isLocal && new URLSearchParams(location.search).has('demo')) {
             $('app').classList.remove('hidden');
             $('user-name').textContent = 'demo';
-            data = await loadDemo();
-            $('loading').classList.add('hidden');
-            $('content').classList.remove('hidden');
-            return renderAll();
+            return showData(demoData());
         }
 
         const auth = consumeAuthResult();
@@ -776,11 +716,8 @@ tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom:
             const result = await fetchStats(session);
             if (result.auth) return showLogin(result.auth);
             if (result.error) return showLoadError(result.error);
-            data = result.data;
-            if (!data.months?.length) return showLoadError('empty');
-            $('loading').classList.add('hidden');
-            $('content').classList.remove('hidden');
-            renderAll();
+            if (!result.data.months?.length) return showLoadError('empty');
+            showData(result.data);
         } catch {
             showLoadError('server');
         }
