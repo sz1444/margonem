@@ -14,6 +14,8 @@
     { "source": "/hidden/callback", "destination": "/api/hidden/callback" },
     { "source": "/hidden/refresh", "destination": "/api/hidden/refresh" },
     { "source": "/hidden/modules.js", "destination": "/api/hidden/modules" },
-    { "source": "/hidden/titan-hour", "destination": "/api/hidden/titan-hour" }
+    { "source": "/hidden/titan-hour", "destination": "/api/hidden/titan-hour" },
+    { "source": "/hidden/titan-stats", "destination": "/api/hidden/titan-stats" },
+    { "source": "/stats", "destination": "/stats/index.html" }
   ]
 }

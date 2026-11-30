@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statystyki tytanów</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    color-scheme: light;
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f0f1f4;
+    --border: rgba(0, 0, 0, 0.08);
+    --grid: rgba(0, 0, 0, 0.07);
+    --text: #191919;
+    --text-2: #666666;
+    --accent: #5865f2;
+    --accent-text: #ffffff;
+    --series: #257de0;
+    --series-soft: #9dc8f7;
+    --good: #0a7d1e;
+    --bad: #c8322f;
+    --heat-0: #f3f6fa;
+    --heat-1: #cce3fd;
+    --heat-2: #9dc8f7;
+    --heat-3: #6aabf1;
+    --heat-4: #338ced;
+    --heat-5: #1b64be;
+    --heat-6: #0e3d7e;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #0e1013;
+        --surface: #16181c;
+        --surface-2: #1d2025;
+        --border: rgba(255, 255, 255, 0.08);
+        --grid: rgba(255, 255, 255, 0.07);
+        --text: #efefef;
+        --text-2: #9c9c9c;
+        --series: #338ced;
+        --series-soft: #1b4a80;
+        --good: #3cc35a;
+        --bad: #f07070;
+        --heat-0: #1d2025;
+        --heat-1: #13294a;
+        --heat-2: #17396a;
+        --heat-3: #1b4f93;
+        --heat-4: #2468c0;
+        --heat-5: #338ced;
+        --heat-6: #84b9f3;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e1013;
+    --surface: #16181c;
+    --surface-2: #1d2025;
+    --border: rgba(255, 255, 255, 0.08);
+    --grid: rgba(255, 255, 255, 0.07);
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --series: #338ced;
+    --series-soft: #1b4a80;
+    --good: #3cc35a;
+    --bad: #f07070;
+    --heat-0: #1d2025;
+    --heat-1: #13294a;
+    --heat-2: #17396a;
+    --heat-3: #1b4f93;
+    --heat-4: #2468c0;
+    --heat-5: #338ced;
+    --heat-6: #84b9f3;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+}
+button, select { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+.muted { color: var(--text-2); }
+
+/* ---------- logowanie ---------- */
+.login {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+}
+.login-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 24px;
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+.login-card h1 { font-size: 20px; margin: 0 0 6px; }
+.login-card p { margin: 0 0 20px; font-size: 14px; }
+.btn-discord {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--accent);
+    color: var(--accent-text);
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 18px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-discord:hover { filter: brightness(1.08); }
+.error {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--bad);
+}
+
+/* ---------- układ ---------- */
+.app { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+.topbar h1 { font-size: 20px; margin: 0; }
+.topbar .meta { font-size: 12px; }
+.user { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 13px;
+}
+.btn:hover { background: var(--surface-2); }
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    min-width: 0;
+}
+.card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.card h2 { font-size: 15px; margin: 0; }
+.card .sub { font-size: 12px; margin-top: 2px; }
+
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 2px; }
+.seg button {
+    border: 0;
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text-2);
+}
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+/* ---------- KPI ---------- */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { margin: 0; }
+.kpi .label { font-size: 12px; color: var(--text-2); }
+.kpi .value { font-size: 28px; font-weight: 700; margin-top: 4px; line-height: 1.1; }
+.kpi .note { font-size: 12px; margin-top: 6px; color: var(--text-2); }
+.delta { font-weight: 600; }
+.delta.up { color: var(--good); }
+.delta.down { color: var(--bad); }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- wykres ---------- */
+.chart-wrap { position: relative; }
+.chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-wrap .axis text { fill: var(--text-2); font-size: 11px; }
+.chart-wrap .gridline { stroke: var(--grid); }
+.chart-wrap .bar { fill: var(--series); }
+.chart-wrap .bar.partial { fill: url(#partial-hatch); stroke: var(--series); stroke-width: 1.5; }
+.chart-wrap .bar-label { fill: var(--text); font-size: 11px; font-weight: 600; }
+.chart-wrap .hit { fill: transparent; cursor: default; }
+.chart-wrap .hit:hover + .bar, .chart-wrap .col:hover .bar { opacity: .85; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin-top: 8px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    box-shadow: var(--shadow);
+    white-space: nowrap;
+    z-index: 5;
+    transform: translate(-50%, calc(-100% - 10px));
+}
+.tooltip b { font-size: 14px; }
+
+/* ---------- tabele ---------- */
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .03em; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom: 0; }
+.titan { display: flex; align-items: center; gap: 8px; }
+.titan img { width: 24px; height: 24px; object-fit: contain; }
+.lvl { font-size: 11px; color: var(--text-2); }
+
+.compare-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.compare-controls select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 8px;
+}
+.bar-inline { display: inline-block; height: 8px; border-radius: 2px; background: var(--series); vertical-align: middle; }
+
+/* heatmapa */
+.heat td.cell { text-align: center; padding: 3px; }
+.heat td.cell span {
+    display: block;
+    min-width: 34px;
+    padding: 5px 0;
+    border-radius: 4px;
+    font-size: 12px;
+}
+.heat th { text-align: center; }
+.heat th:first-child { text-align: left; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+.rank { display: grid; gap: 6px; }
+.rank-row { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.rank-row .n { color: var(--text-2); font-size: 12px; }
+.rank-row .track { position: relative; }
+.rank-row .track .bar-inline { position: absolute; left: 0; bottom: -4px; height: 3px; }
+.empty { padding: 24px; text-align: center; color: var(--text-2); font-size: 13px; }
+.loading { padding: 80px 16px; text-align: center; color: var(--text-2); }
+</style>
+</head>
+<body>
+
+<!-- ekran logowania -->
+<section id="login" class="login hidden">
+    <div class="login-card">
+        <h1>Statystyki tytanów</h1>
+        <p class="muted">Dostęp tylko dla osób z rolą na Discordzie (tej samej co tajne dodatki).</p>
+        <button id="login-btn" class="btn-discord" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8.5 15.4c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Zm7 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4Z"/></svg>
+            Zaloguj przez Discord
+        </button>
+        <div id="login-error" class="error hidden"></div>
+    </div>
+</section>
+
+<!-- statystyki -->
+<main id="app" class="app hidden">
+    <header class="topbar">
+        <div>
+            <h1>Zabite tytany</h1>
+            <div class="meta muted" id="meta"></div>
+        </div>
+        <div class="user">
+            <span id="user-name" class="muted"></span>
+            <button id="logout-btn" class="btn" type="button">Wyloguj</button>
+        </div>
+    </header>
+
+    <div id="loading" class="loading">Ładowanie statystyk…</div>
+    <div id="load-error" class="card empty hidden"></div>
+
+    <div id="content" class="hidden">
+        <section class="kpis" id="kpis"></section>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>Zabite tytany miesiąc po miesiącu</h2>
+                    <div class="sub muted">Liczba unikalnych zabić tytanów przez gildię w każdym miesiącu</div>
+                </div>
+                <div class="seg" id="range-seg">
+                    <button type="button" data-range="12" aria-pressed="true">12 mies.</button>
+                    <button type="button" data-range="all" aria-pressed="false">Wszystko</button>
+                </div>
+            </div>
+            <div class="chart-wrap" id="chart"></div>
+            <div class="legend">
+                <span><i style="background: var(--series)"></i>Pełny miesiąc</span>
+                <span><i style="background: var(--series-soft); outline: 1.5px solid var(--series); outline-offset: -1.5px"></i>Bieżący miesiąc (w toku)</span>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>Porównanie miesięcy</h2>
+                    <div class="sub muted">Wybierz dwa miesiące — zmiana liczona dla każdego tytana</div>
+                </div>
+                <div class="compare-controls">
+                    <select id="month-a" aria-label="Miesiąc porównywany"></select>
+                    <span class="muted">vs</span>
+                    <select id="month-b" aria-label="Miesiąc bazowy"></select>
+                </div>
+            </div>
+            <div class="table-scroll" id="compare"></div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>Tytany × miesiące</h2>
+                    <div class="sub muted">Ciemniejsze pole = więcej zabić</div>
+                </div>
+            </div>
+            <div class="table-scroll" id="heatmap"></div>
+        </section>
+
+        <div class="two-col">
+            <section class="card">
+                <div class="card-head">
+                    <h2>Zmiana miesiąc do miesiąca</h2>
+                </div>
+                <div class="table-scroll" id="months-table"></div>
+            </section>
+            <section class="card">
+                <div class="card-head">
+                    <h2>Najwięcej udziałów w tytanach</h2>
+                    <div class="seg" id="killers-seg">
+                        <button type="button" data-k="last30d" aria-pressed="true">30 dni</button>
+                        <button type="button" data-k="all" aria-pressed="false">Całość</button>
+                    </div>
+                </div>
+                <div id="killers"></div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script>
+(() => {
+    'use strict';
+
+    // ---------- sesja (ta sama co w tajnych dodatkach: api/hidden/login → callback → refresh) ----------
+    const SESSION_KEY = 'stats_session';
+    const AUTH_HASH_PREFIX = '#hidden=';
+    const REFRESH_MARGIN = 60 * 1000;
+
+    const ERRORS = {
+        cancelled: 'Logowanie anulowane.',
+        state: 'Sesja logowania wygasła. Spróbuj ponownie.',
+        not_member: 'Nie jesteś na serwerze Discord.',
+        no_role: 'Nie masz wymaganej roli na Discordzie.',
+        revoked: 'Sesja wygasła. Zaloguj się ponownie.',
+        server: 'Błąd serwera. Spróbuj ponownie za chwilę.',
+        config: 'Błąd konfiguracji serwera.',
+        discord_token: 'Discord odrzucił logowanie.',
+        discord_member: 'Nie udało się sprawdzić roli na Discordzie.',
+        lootlog_auth: 'Lootlog odrzucił klucz API (sprawdź LOOTLOG_API_KEY i uprawnienia).',
+        lootlog_limit: 'Lootlog ogranicza liczbę zapytań — spróbuj za chwilę.',
+        empty: 'Lootlog nie ma jeszcze żadnych zabitych tytanów.',
+    };
+
+    const store = {
+        get() { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } },
+        set(v) { try { localStorage.setItem(SESSION_KEY, JSON.stringify(v)); } catch {} },
+        clear() { try { localStorage.removeItem(SESSION_KEY); } catch {} },
+    };
+
+    function consumeAuthResult() {
+        if (!location.hash.startsWith(AUTH_HASH_PREFIX)) return {};
+        const raw = location.hash.slice(AUTH_HASH_PREFIX.length);
+        history.replaceState(null, '', location.pathname + location.search);
+        try {
+            const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/'));
+            const result = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+            if (result.session) store.set(result.session);
+            return { error: result.error };
+        } catch {
+            return { error: 'server' };
+        }
+    }
+
+    async function refreshSession(session) {
+        let res;
+        try {
+            res = await fetch('/hidden/refresh', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refreshToken: session.refreshToken }),
+            });
+        } catch {
+            return { error: 'server' };
+        }
+        if (res.ok) {
+            const fresh = await res.json();
+            store.set(fresh);
+            return { session: fresh };
+        }
+        if (res.status === 401 || res.status === 403) {
+            // Inna karta mogła już odświeżyć sesję (Discord rotuje refresh tokeny).
+            const current = store.get();
+            if (current && current.refreshToken !== session.refreshToken) return { session: current };
+            const body = await res.json().catch(() => ({}));
+            store.clear();
+            return { error: body.error === 'no_role' ? 'no_role' : 'revoked' };
+        }
+        return { error: 'server' };
+    }
+
+    async function getSession(force = false) {
+        const session = store.get();
+        if (!session) return {};
+        if (!force && session.expiresAt - Date.now() > REFRESH_MARGIN) return { session };
+        return refreshSession(session);
+    }
+
+    function login() {
+        location.href = `/hidden/login?return=${encodeURIComponent(location.origin + '/stats')}`;
+    }
+
+    // ---------- pomocnicze ----------
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = n => new Intl.NumberFormat('pl-PL').format(n);
+    const MONTHS_PL = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+    const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+    const monthLong = key => { const [y, m] = key.split('-'); return `${MONTHS_PL[m - 1]} ${y}`; };
+    const monthShort = key => { const [y, m] = key.split('-'); return `${MONTHS_SHORT[m - 1]} ’${y.slice(2)}`; };
+
+    function deltaHtml(cur, prev, { pctOnly = false } = {}) {
+        const diff = cur - prev;
+        if (diff === 0) return `<span class="delta muted">0</span>`;
+        const cls = diff > 0 ? 'up' : 'down';
+        const arrow = diff > 0 ? '▲' : '▼';
+        const pct = prev > 0 ? ` (${diff > 0 ? '+' : ''}${Math.round((diff / prev) * 100)}%)` : '';
+        const text = pctOnly ? (prev > 0 ? `${diff > 0 ? '+' : ''}${Math.round((diff / prev) * 100)}%` : `${diff > 0 ? '+' : ''}${diff}`) : `${diff > 0 ? '+' : ''}${fmt(diff)}${pct}`;
+        return `<span class="delta ${cls}">${arrow} ${text}</span>`;
+    }
+
+    // Bieżący miesiąc jest niepełny — do uczciwego porównania liczymy tempo na pełny miesiąc.
+    function currentMonthProgress() {
+        const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Warsaw' }));
+        const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const elapsed = now.getDate() - 1 + (now.getHours() * 60 + now.getMinutes()) / 1440;
+        return { days, elapsed: Math.max(elapsed, 0.5), day: now.getDate() };
+    }
+
+    // ---------- renderowanie ----------
+    let data = null;
+    let chartRange = '12';
+    let killersKey = 'last30d';
+
+    function renderKpis() {
+        const months = data.months;
+        const cur = months[months.length - 1] || { kills: 0, month: '' };
+        const prev = months[months.length - 2] || { kills: 0, month: '' };
+        const prog = currentMonthProgress();
+        const projected = Math.round((cur.kills / prog.elapsed) * prog.days);
+        const full = months.slice(0, -1).filter(m => m.kills > 0);
+        const best = full.reduce((a, b) => (b.kills > (a?.kills ?? -1) ? b : a), null);
+        const avg = full.length ? Math.round(full.slice(-6).reduce((s, m) => s + m.kills, 0) / Math.min(full.length, 6)) : 0;
+
+        $('kpis').innerHTML = `
+            <div class="card kpi">
+                <div class="label">${esc(monthLong(cur.month))} (dzień ${prog.day} z ${prog.days})</div>
+                <div class="value">${fmt(cur.kills)}</div>
+                <div class="note">Tempo na cały miesiąc: <b>~${fmt(projected)}</b> ${deltaHtml(projected, prev.kills, { pctOnly: true })}</div>
+            </div>
+            <div class="card kpi">
+                <div class="label">${esc(monthLong(prev.month))}</div>
+                <div class="value">${fmt(prev.kills)}</div>
+                <div class="note">vs poprzedni: ${deltaHtml(prev.kills, (months[months.length - 3] || { kills: 0 }).kills)}</div>
+            </div>
+            <div class="card kpi">
+                <div class="label">Średnio / miesiąc (ost. 6 pełnych)</div>
+                <div class="value">${fmt(avg)}</div>
+                <div class="note">Rekord: ${best ? `<b>${fmt(best.kills)}</b> — ${esc(monthLong(best.month))}` : '—'}</div>
+            </div>
+            <div class="card kpi">
+                <div class="label">Łącznie</div>
+                <div class="value">${fmt(data.totalKills)}</div>
+                <div class="note">${data.untimedKills ? `w tym ${fmt(data.untimedKills)} bez daty` : `od ${esc(monthLong(months[0]?.month || cur.month))}`}</div>
+            </div>`;
+    }
+
+    function renderChart() {
+        const all = data.months;
+        const months = chartRange === 'all' ? all : all.slice(-12);
+        const el = $('chart');
+        const W = 1000, H = 280, padL = 36, padR = 8, padT = 22, padB = 28;
+        const max = Math.max(1, ...months.map(m => m.kills));
+        const step = niceStep(max);
+        const top = Math.ceil(max / step) * step;
+        const innerW = W - padL - padR, innerH = H - padT - padB;
+        const slot = innerW / months.length;
+        const barW = Math.max(4, Math.min(48, slot - 2));
+        const y = v => padT + innerH - (v / top) * innerH;
+        const labelEvery = Math.ceil(months.length / 14);
+
+        let grid = '';
+        for (let v = 0; v <= top; v += step) {
+            grid += `<line class="gridline" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
+            grid += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+        }
+
+        let bars = '';
+        months.forEach((m, i) => {
+            const cx = padL + slot * i + slot / 2;
+            const h = Math.max(m.kills ? 2 : 0, innerH - (y(m.kills) - padT));
+            const x = cx - barW / 2, by = padT + innerH - h;
+            const r = Math.min(4, barW / 2, h);
+            const partial = i === months.length - 1 && all[all.length - 1] === m;
+            // Zaokrąglona tylko góra słupka, dół przy osi.
+            const path = h > 0
+                ? `M${x},${padT + innerH} V${by + r} Q${x},${by} ${x + r},${by} H${x + barW - r} Q${x + barW},${by} ${x + barW},${by + r} V${padT + innerH} Z`
+                : '';
+            bars += `<g class="col" data-i="${i}">
+                <rect class="hit" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${innerH}"/>
+                ${path ? `<path class="bar${partial ? ' partial' : ''}" d="${path}"/>` : ''}
+                ${months.length <= 18 && m.kills ? `<text class="bar-label" x="${cx}" y="${by - 5}" text-anchor="middle">${m.kills}</text>` : ''}
+                ${i % labelEvery === 0 || i === months.length - 1 ? `<text x="${cx}" y="${H - 8}" text-anchor="middle">${monthShort(m.month)}</text>` : ''}
+            </g>`;
+        });
+
+        el.innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Zabite tytany w kolejnych miesiącach">
+                <defs>
+                    <pattern id="partial-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <rect width="6" height="6" fill="var(--series-soft)"/>
+                        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--series)" stroke-width="2"/>
+                    </pattern>
+                </defs>
+                <g class="axis">${grid}${bars}</g>
+            </svg>
+            <div class="tooltip hidden" id="tip"></div>`;
+
+        const tip = el.querySelector('#tip');
+        const svg = el.querySelector('svg');
+        el.querySelectorAll('.col').forEach(g => {
+            g.addEventListener('mouseenter', () => {
+                const i = Number(g.dataset.i);
+                const m = months[i];
+                const globalIdx = all.indexOf(m);
+                const prev = all[globalIdx - 1];
+                const partial = globalIdx === all.length - 1;
+                const scale = svg.getBoundingClientRect().width / W;
+                tip.innerHTML = `<div class="muted">${esc(monthLong(m.month))}${partial ? ' (w toku)' : ''}</div>
+                    <b>${fmt(m.kills)}</b> zabić
+                    ${prev ? `<div>vs ${esc(monthLong(prev.month))}: ${deltaHtml(m.kills, prev.kills)}</div>` : ''}`;
+                tip.style.left = `${(padL + slot * i + slot / 2) * scale}px`;
+                tip.style.top = `${y(m.kills) * scale}px`;
+                tip.classList.remove('hidden');
+            });
+            g.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+        });
+    }
+
+    function niceStep(max) {
+        const raw = max / 4;
+        const pow = 10 ** Math.floor(Math.log10(raw));
+        const n = raw / pow;
+        return Math.max(1, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow);
+    }
+
+    function titanCell(t) {
+        return `<div class="titan">${t.icon ? `<img src="${esc(t.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<div>${esc(t.name)} <span class="lvl">${t.lvl} lvl</span></div></div>`;
+    }
+
+    function renderCompare() {
+        const a = $('month-a').value, b = $('month-b').value;
+        const rows = data.titans.map(t => ({ t, a: t.months[a] || 0, b: t.months[b] || 0 }));
+        const totalA = data.months.find(m => m.month === a)?.kills || 0;
+        const totalB = data.months.find(m => m.month === b)?.kills || 0;
+        const max = Math.max(1, ...rows.flatMap(r => [r.a, r.b]));
+        const isCurrent = a === data.months[data.months.length - 1].month || b === data.months[data.months.length - 1].month;
+
+        $('compare').innerHTML = rows.length ? `
+            <table>
+                <thead><tr><th>Tytan</th><th>${esc(monthLong(a))}</th><th>${esc(monthLong(b))}</th><th>Zmiana</th></tr></thead>
+                <tbody>${rows.map(r => `<tr>
+                    <td>${titanCell(r.t)}</td>
+                    <td>${fmt(r.a)} <span class="bar-inline" style="width:${Math.round((r.a / max) * 60)}px"></span></td>
+                    <td>${fmt(r.b)} <span class="bar-inline" style="width:${Math.round((r.b / max) * 60)}px; opacity:.45"></span></td>
+                    <td>${deltaHtml(r.a, r.b)}</td>
+                </tr>`).join('')}</tbody>
+                <tfoot><tr><td>Razem</td><td>${fmt(totalA)}</td><td>${fmt(totalB)}</td><td>${deltaHtml(totalA, totalB)}</td></tr></tfoot>
+            </table>
+            ${isCurrent ? '<div class="sub muted" style="margin-top:8px">Uwaga: bieżący miesiąc jeszcze trwa.</div>' : ''}`
+            : '<div class="empty">Brak danych o tytanach.</div>';
+    }
+
+    function renderHeatmap() {
+        const months = data.months.slice(-12);
+        const max = Math.max(1, ...data.titans.flatMap(t => months.map(m => t.months[m.month] || 0)));
+        const level = v => (v ? Math.min(6, 1 + Math.floor((v / max) * 5.999)) : 0);
+        const ink = l => (l >= 4 ? '#ffffff' : 'var(--text)');
+        $('heatmap').innerHTML = data.titans.length ? `
+            <table class="heat">
+                <thead><tr><th>Tytan</th>${months.map(m => `<th>${monthShort(m.month)}</th>`).join('')}<th>Razem</th></tr></thead>
+                <tbody>${data.titans.map(t => `<tr>
+                    <td>${titanCell(t)}</td>
+                    ${months.map(m => { const v = t.months[m.month] || 0; const l = level(v); return `<td class="cell"><span title="${esc(t.name)} — ${esc(monthLong(m.month))}: ${v}" style="background:var(--heat-${l});color:${v ? ink(l) : 'var(--text-2)'}">${v || '·'}</span></td>`; }).join('')}
+                    <td><b>${fmt(t.total)}</b></td>
+                </tr>`).join('')}</tbody>
+            </table>` : '<div class="empty">Brak danych o tytanach.</div>';
+    }
+
+    function renderMonthsTable() {
+        const rows = [...data.months].reverse();
+        $('months-table').innerHTML = `
+            <table>
+                <thead><tr><th>Miesiąc</th><th>Zabicia</th><th>vs poprzedni</th></tr></thead>
+                <tbody>${rows.map((m, i) => {
+                    const prev = rows[i + 1];
+                    return `<tr><td>${esc(monthLong(m.month))}${i === 0 ? ' <span class="muted">(w toku)</span>' : ''}</td><td>${fmt(m.kills)}</td><td>${prev ? deltaHtml(m.kills, prev.kills) : '—'}</td></tr>`;
+                }).join('')}</tbody>
+            </table>`;
+    }
+
+    function renderKillers() {
+        const list = data.topKillers[killersKey] || [];
+        const max = Math.max(1, ...list.map(k => k.kills));
+        $('killers').innerHTML = list.length ? `<div class="rank">${list.map((k, i) => `
+            <div class="rank-row">
+                <span class="n">${i + 1}.</span>
+                <span class="track">${esc(k.name)}<span class="bar-inline" style="width:${Math.round((k.kills / max) * 100)}%"></span></span>
+                <b>${fmt(k.kills)}</b>
+            </div>`).join('')}</div>` : '<div class="empty">Brak danych.</div>';
+    }
+
+    function fillMonthSelects() {
+        const opts = [...data.months].reverse().map(m => `<option value="${m.month}">${esc(monthLong(m.month))}</option>`).join('');
+        $('month-a').innerHTML = opts;
+        $('month-b').innerHTML = opts;
+        const n = data.months.length;
+        // Domyślnie: ostatni pełny miesiąc vs przedostatni (bieżący jest niepełny).
+        $('month-a').value = data.months[Math.max(0, n - 2)].month;
+        $('month-b').value = data.months[Math.max(0, n - 3)].month;
+    }
+
+    function renderAll() {
+        const generated = new Date(data.generatedAt).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
+        $('meta').textContent = `Dane z Lootloga${data.world ? ` · świat ${data.world}` : ''} · odświeżone ${generated}`;
+        renderKpis();
+        renderChart();
+        fillMonthSelects();
+        renderCompare();
+        renderHeatmap();
+        renderMonthsTable();
+        renderKillers();
+    }
+
+    // ---------- start ----------
+    function showLogin(error) {
+        $('app').classList.add('hidden');
+        $('login').classList.remove('hidden');
+        if (error) {
+            $('login-error').textContent = ERRORS[error] || ERRORS.server;
+            $('login-error').classList.remove('hidden');
+        }
+    }
+
+    function showLoadError(error) {
+        $('loading').classList.add('hidden');
+        $('load-error').textContent = ERRORS[error] || 'Nie udało się pobrać statystyk.';
+        $('load-error').classList.remove('hidden');
+    }
+
+    async function fetchStats(session, retried = false) {
+        const res = await fetch('/hidden/titan-stats', { headers: { Authorization: `Bearer ${session.accessToken}` } });
+        if (res.status === 401 && !retried) {
+            const r = await getSession(true);
+            if (!r.session) return { auth: r.error || 'revoked' };
+            return fetchStats(r.session, true);
+        }
+        const body = await res.json().catch(() => ({}));
+        return res.ok ? { data: body } : { error: body.error || 'server' };
+    }
+
+    async function loadDemo() {
+        const months = [];
+        const now = new Date();
+        for (let i = 17; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
+        const names = [['Dziewicza Orlica', 51], ['Zabójczy Królik', 70], ['Renegat Baulus', 101], ['Piekielny Arcymag', 131], ['Versus Zoons', 158], ['Łowczyni Wspomnień', 177], ['Przyzywacz Demonów', 204], ['Maddok Magua', 231], ['Tezcatlipoca', 258], ['Barbatos Smoczy Strażnik', 285], ['Tanroth', 300]];
+        const titans = names.map(([name, lvl], ti) => {
+            const m = {};
+            months.forEach((k, i) => { m[k] = Math.max(0, Math.round((ti % 4 + 2) * (0.6 + 0.4 * Math.sin(i / 2 + ti)) + (i === months.length - 1 ? -2 : 0))); });
+            return { name, lvl, icon: null, total: Object.values(m).reduce((a, b) => a + b, 0), months: m };
+        });
+        return {
+            generatedAt: new Date().toISOString(), world: 'demo', untimedKills: 0,
+            totalKills: titans.reduce((s, t) => s + t.total, 0),
+            months: months.map(k => ({ month: k, kills: titans.reduce((s, t) => s + (t.months[k] || 0), 0) })),
+            titans,
+            topKillers: {
+                last30d: ['Groli', 'Abc', 'Xyz', 'Lorem', 'Ipsum'].map((name, i) => ({ name, kills: 30 - i * 5 })),
+                all: ['Groli', 'Xyz', 'Abc', 'Ipsum', 'Lorem'].map((name, i) => ({ name, kills: 300 - i * 40 })),
+            },
+        };
+    }
+
+    async function start() {
+        $('login-btn').addEventListener('click', login);
+        $('logout-btn').addEventListener('click', () => { store.clear(); showLogin(); });
+
+        $('range-seg').addEventListener('click', e => {
+            const btn = e.target.closest('button'); if (!btn) return;
+            chartRange = btn.dataset.range;
+            $('range-seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            renderChart();
+        });
+        $('killers-seg').addEventListener('click', e => {
+            const btn = e.target.closest('button'); if (!btn) return;
+            killersKey = btn.dataset.k;
+            $('killers-seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            renderKillers();
+        });
+        $('month-a').addEventListener('change', renderCompare);
+        $('month-b').addEventListener('change', renderCompare);
+        let resizeTimer;
+        window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && renderChart(), 150); });
+
+        // Podgląd lokalny bez logowania i klucza Lootloga: /stats?demo=1 (tylko localhost / plik).
+        const isLocal = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+        if (isLocal && new URLSearchParams(location.search).has('demo')) {
+            $('app').classList.remove('hidden');
+            $('user-name').textContent = 'demo';
+            data = await loadDemo();
+            $('loading').classList.add('hidden');
+            $('content').classList.remove('hidden');
+            return renderAll();
+        }
+
+        const auth = consumeAuthResult();
+        if (auth.error) return showLogin(auth.error);
+
+        const { session, error } = await getSession();
+        if (!session) return showLogin(error);
+
+        $('app').classList.remove('hidden');
+        $('user-name').textContent = session.user?.name || '';
+
+        try {
+            const result = await fetchStats(session);
+            if (result.auth) return showLogin(result.auth);
+            if (result.error) return showLoadError(result.error);
+            data = result.data;
+            if (!data.months?.length) return showLoadError('empty');
+            $('loading').classList.add('hidden');
+            $('content').classList.remove('hidden');
+            renderAll();
+        } catch {
+            showLoadError('server');
+        }
+    }
+
+    start();
+})();
+</script>
+</body>
+</html>
