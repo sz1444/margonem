@@ -273,6 +273,30 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
 .method ul { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); line-height: 1.55; }
 .method li { margin-bottom: 4px; }
 .method b { color: var(--text); }
+
+/* ---------- ciekawostki ---------- */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two-col > .card { margin-bottom: 16px; }
+@media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+.hours { border-collapse: separate; border-spacing: 2px; width: 100%; }
+.hours th, .hours td { padding: 0; border: 0; text-align: center; font-size: 10px; }
+.hours th { color: var(--text-2); font-weight: 500; text-transform: none; letter-spacing: 0; padding-bottom: 2px; }
+.hours th:first-child, .hours td:first-child { text-align: left; padding-right: 6px; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.hours td.c { height: 24px; min-width: 18px; border-radius: 3px; }
+.rank { display: grid; gap: 7px; }
+.rank-row { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.rank-row .n { color: var(--text-2); font-size: 12px; }
+.rank-row .who { min-width: 0; }
+.rank-row .who .meter { margin-top: 4px; height: 4px; }
+.prof { font-size: 11px; color: var(--text-2); margin-left: 4px; }
+.drop-stats { display: flex; gap: 24px; margin-bottom: 12px; }
+.drop-stats .val { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.drop-stats .label { font-size: 12px; color: var(--text-2); }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.legend-item:last-child { border-bottom: 0; }
+.legend-item img { width: 32px; height: 32px; object-fit: contain; flex: none; }
+.legend-item .when { margin-left: auto; font-size: 12px; color: var(--text-2); white-space: nowrap; text-align: right; }
+.legend-name { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -343,6 +367,47 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
                 </div>
                 <div id="report-chart"></div>
             </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Ile tytan czekał, zanim padł</h2>
+                        <div class="sub muted">Średni odstęp między kolejnymi zabiciami minus średni czas respu ≈ ile tytan stał po respie</div>
+                    </div>
+                </div>
+                <div class="table-scroll" id="wait-table"></div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Kiedy bijemy tytany</h2>
+                        <div class="sub muted" id="heat-sub">Liczba walk wg dnia tygodnia i godziny — puste pola to dziury w pokryciu</div>
+                    </div>
+                </div>
+                <div class="table-scroll" id="hour-heat"></div>
+            </section>
+
+            <div class="two-col">
+                <section class="card">
+                    <div class="card-head">
+                        <div>
+                            <h2>Najaktywniejsi gracze</h2>
+                            <div class="sub muted">W ilu walkach z tytanami brali udział</div>
+                        </div>
+                    </div>
+                    <div id="players"></div>
+                </section>
+                <section class="card">
+                    <div class="card-head">
+                        <div>
+                            <h2>Dropy z tytanów</h2>
+                            <div class="sub muted">Legendy i heroiki zapisane w Lootlogu</div>
+                        </div>
+                    </div>
+                    <div id="drops"></div>
+                </section>
+            </div>
 
             <section class="card method">
                 <h2>Jak to liczymy</h2>
@@ -811,6 +876,115 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
         $('method-estimated').classList.toggle('hidden', !Object.values(RESPAWN).some(r => r.est));
 
         renderReportChart();
+        renderExtras(key);
+    }
+
+    // ---------- ciekawostki ----------
+    const warsawParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', weekday: 'short', hour: '2-digit', hourCycle: 'h23',
+    });
+    const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const WEEKDAYS_PL = ['pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'];
+    /** { month: "2026-10", weekday: 0..6 (pon..nd), hour: 0..23 } w czasie warszawskim. */
+    function killTime(minutes) {
+        const p = Object.fromEntries(warsawParts.formatToParts(new Date(minutes * 60000)).map(x => [x.type, x.value]));
+        return { month: `${p.year}-${p.month}`, weekday: WEEKDAYS.indexOf(p.weekday), hour: Number(p.hour) };
+    }
+    const fmtHours = minutes => {
+        const h = Math.floor(minutes / 60), m = Math.round(minutes % 60);
+        return h ? `${h}h${m ? ` ${m}min` : ''}` : `${m}min`;
+    };
+    const fmtDay = minutes => new Date(minutes * 60000).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const PROF = { WARRIOR: 'w', PALADIN: 'p', HUNTER: 'h', MAGE: 'm', BLADE_DANCER: 'b', TRACKER: 't' };
+
+    function renderExtras(key) {
+        const kills = (data.kills || []).map(([ti, at]) => ({ ti, at, ...killTime(at) }));
+        renderWait(key, kills);
+        renderHourHeat(key, kills);
+        renderPlayers(key);
+        renderDrops(key);
+    }
+
+    function renderWait(key, kills) {
+        const rows = data.titans.map((t, ti) => {
+            const own = kills.filter(k => k.ti === ti);
+            const gaps = [];
+            for (let i = 1; i < own.length; i++) {
+                if (own[i].month === key) gaps.push({ gap: own[i].at - own[i - 1].at, from: own[i - 1].at, to: own[i].at });
+            }
+            const r = RESPAWN[t.name];
+            const avgResp = r ? (r.min + r.max) / 2 : null;
+            const avgGap = gaps.length ? gaps.reduce((s, g) => s + g.gap, 0) / gaps.length : null;
+            const longest = gaps.reduce((a, g) => (!a || g.gap > a.gap ? g : a), null);
+            return { t, n: own.filter(k => k.month === key).length, avgGap, avgResp, wait: avgGap != null && avgResp ? Math.max(0, avgGap - avgResp) : null, longest };
+        });
+        const maxWait = Math.max(1, ...rows.map(r => r.wait || 0));
+        $('wait-table').innerHTML = `<table>
+            <thead><tr><th>Tytan</th><th>Zabicia</th><th>Śr. odstęp</th><th>Śr. resp</th><th>Tytan czekał ~</th><th>Najdłuższa przerwa</th></tr></thead>
+            <tbody>${rows.map(r => `<tr>
+                <td>${esc(r.t.name)}</td>
+                <td>${fmt(r.n)}</td>
+                <td>${r.avgGap != null ? fmtHours(r.avgGap) : '—'}</td>
+                <td>${r.avgResp ? fmtHours(r.avgResp) : '—'}</td>
+                <td>${r.wait != null ? `<div class="pct-cell"><span class="meter"><i style="width:${(r.wait / maxWait) * 100}%"></i></span><b>${fmtHours(r.wait)}</b></div>` : '—'}</td>
+                <td>${r.longest ? `${fmtHours(r.longest.gap)} <span class="muted" style="font-size:11px">(${esc(fmtDay(r.longest.from))} → ${esc(fmtDay(r.longest.to))})</span>` : '—'}</td>
+            </tr>`).join('')}</tbody>
+        </table>
+        <div class="sub muted" style="margin-top:8px">Szacunek: jeśli jakaś walka nie trafiła do Lootloga, odstęp wychodzi dłuższy, niż był naprawdę.</div>`;
+    }
+
+    function renderHourHeat(key, kills) {
+        const grid = Array.from({ length: 7 }, () => new Array(24).fill(0));
+        let total = 0;
+        for (const k of kills) if (k.month === key && k.weekday >= 0) { grid[k.weekday][k.hour]++; total++; }
+        const max = Math.max(1, ...grid.flat());
+        const cell = v => {
+            if (!v) return '<td class="c" style="background:var(--surface-2)"></td>';
+            const a = 18 + Math.round((v / max) * 82);
+            return `<td class="c" title="${v} walk" style="background:color-mix(in srgb, var(--s1) ${a}%, var(--surface-2));color:${a > 55 ? '#fff' : 'var(--text)'}">${v}</td>`;
+        };
+        // Najsłabsze 4 godziny z rzędu (cała doba, wszystkie dni) — konkretna dziura do zapchania.
+        const byHour = new Array(24).fill(0).map((_, h) => grid.reduce((s, row) => s + row[h], 0));
+        let gapStart = 0, gapSum = Infinity;
+        for (let h = 0; h < 24; h++) {
+            const sum = [0, 1, 2, 3].reduce((s, d) => s + byHour[(h + d) % 24], 0);
+            if (sum < gapSum) { gapSum = sum; gapStart = h; }
+        }
+        $('heat-sub').innerHTML = total
+            ? `${fmt(total)} walk · najsłabsze okno: <b>${gapStart}:00–${(gapStart + 4) % 24}:00</b> (${fmt(gapSum)} walk, ${fmtPct(ratio(gapSum, total))})`
+            : 'Brak walk w tym miesiącu';
+        $('hour-heat').innerHTML = `<table class="hours">
+            <thead><tr><th></th>${Array.from({ length: 24 }, (_, h) => `<th>${h % 3 === 0 ? h : ''}</th>`).join('')}</tr></thead>
+            <tbody>${grid.map((row, d) => `<tr><td>${WEEKDAYS_PL[d]}</td>${row.map(cell).join('')}</tr>`).join('')}</tbody>
+        </table>`;
+    }
+
+    function renderPlayers(key) {
+        const list = (data.players?.[key] || []).slice(0, 15);
+        const max = Math.max(1, ...list.map(p => p.n));
+        $('players').innerHTML = list.length ? `<div class="rank">${list.map((p, i) => `
+            <div class="rank-row">
+                <span class="n">${i + 1}.</span>
+                <div class="who">${esc(p.name)}${p.prof && PROF[p.prof] ? `<span class="prof">${PROF[p.prof]}</span>` : ''}
+                    <div class="meter"><i style="width:${(p.n / max) * 100}%"></i></div></div>
+                <b>${fmt(p.n)}</b>
+            </div>`).join('')}</div>` : '<div class="empty">Brak danych o graczach.</div>';
+    }
+
+    function renderDrops(key) {
+        const d = data.drops?.[key] || { LEGENDARY: 0, HEROIC: 0 };
+        const tot = monthTotals(key);
+        const list = (data.legends || []).filter(l => l.month === key);
+        $('drops').innerHTML = `
+            <div class="drop-stats">
+                <div><div class="val">${fmt(d.LEGENDARY)}</div><div class="label">legend${d.LEGENDARY ? ` · 1 na ${Math.round(tot.killed / d.LEGENDARY)} walk` : ''}</div></div>
+                <div><div class="val">${fmt(d.HEROIC)}</div><div class="label">heroików</div></div>
+            </div>
+            ${list.length ? list.slice(0, 20).map(l => `<div class="legend-item">
+                ${l.icon ? `<img src="${esc(l.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+                <div><div class="legend-name">${esc(l.name)}</div><div class="muted" style="font-size:12px">${esc(data.titans[l.titan]?.name || '')}</div></div>
+                <span class="when">${esc(new Date(l.at).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span>
+            </div>`).join('') : '<div class="muted" style="font-size:13px">Brak legend w tym miesiącu.</div>'}`;
     }
 
     /** Słupki miesięczne: szary = możliwe respy, niebieski w środku = zabite; nad słupkiem skuteczność. */
@@ -945,11 +1119,34 @@ th .swatch { display: inline-block; margin-right: 6px; vertical-align: 0; }
             months.forEach((k, i) => { m[k] = Math.max(0, Math.round((12 + (ti % 4) * 5) * (0.7 + 0.3 * Math.sin(i / 2 + ti)) * (i === months.length - 1 ? 0.95 : 1))); });
             return { name, lvl, icon: null, total: Object.values(m).reduce((a, b) => a + b, 0), months: m };
         });
+        // Walki rozrzucone po miesiącu, rzadziej w nocy; gracze i dropy losowe.
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const nicks = ['Groli', 'Abc', 'Xyz', 'Lorem', 'Ipsum', 'Dolor', 'Sit', 'Amet', 'Kappa', 'Omega', 'Zeta', 'Delta'];
+        const profs = ['WARRIOR', 'PALADIN', 'HUNTER', 'MAGE', 'BLADE_DANCER', 'TRACKER'];
+        const kills = [], players = {}, drops = {}, legends = [];
+        titans.forEach((t, ti) => months.forEach(k => {
+            const [y, mo] = k.split('-').map(Number);
+            for (let i = 0; i < (t.months[k] || 0); i++) {
+                let hour; do { hour = Math.floor(rnd() * 24); } while (hour >= 1 && hour < 8 && rnd() < 0.8);
+                const at = Math.round(new Date(y, mo - 1, 1 + Math.floor(rnd() * 28), hour, Math.floor(rnd() * 60)).getTime() / 60000);
+                kills.push([ti, at]);
+                const pm = (players[k] ||= {});
+                nicks.filter(() => rnd() < 0.45).forEach((n, j) => { pm[n] ||= { name: n, prof: profs[(n.length + j) % 6], n: 0 }; pm[n].n++; });
+                const dm = (drops[k] ||= { LEGENDARY: 0, HEROIC: 0 });
+                if (rnd() < 0.6) dm.HEROIC++;
+                if (rnd() < 0.05) { dm.LEGENDARY++; legends.push({ month: k, titan: ti, name: 'Przykładowa legenda', icon: null, at: new Date(at * 60000).toISOString() }); }
+            }
+        }));
         return {
             generatedAt: new Date().toISOString(), world: 'demo',
             totalKills: titans.reduce((s, t) => s + t.total, 0),
             months: months.map(k => ({ month: k, kills: titans.reduce((s, t) => s + (t.months[k] || 0), 0) })),
             titans,
+            kills: kills.sort((a, b) => a[1] - b[1]),
+            players: Object.fromEntries(Object.entries(players).map(([k, v]) => [k, Object.values(v).sort((a, b) => b.n - a.n)])),
+            drops,
+            legends: legends.sort((a, b) => (a.at < b.at ? 1 : -1)),
         };
     }
 
