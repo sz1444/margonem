@@ -2,7 +2,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "functions": {
-    "api/hidden/modules.js": { "includeFiles": "private/**" }
+    "api/hidden/modules.js": { "includeFiles": "private/**" },
+    "api/hidden/titan-stats.js": { "maxDuration": 60 }
   },
   "rewrites": [
     { "source": "/hub.js", "has": [{ "type": "query", "key": "mode", "value": "dev(.*)" }], "destination": "/hub-builds/hub-dev.js" },
