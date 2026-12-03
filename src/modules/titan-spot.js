@@ -1,5 +1,5 @@
 // Pozycja na tytanie: wojownik / paladyn ma stać na kratce respu tytana albo o jedną obok.
-// Gdy jest na mapie tytana bliżej niż 10 kratek od respu, ale dalej niż kratkę — ekran świeci na czerwono.
+// Gdy jest na mapie tytana bliżej niż 15 kratek od respu, ale dalej niż kratkę — ekran świeci na czerwono.
 import { win } from '../core/env.js';
 import { injectStyle } from '../core/dom.js';
 import { getMapName } from '../core/game.js';
@@ -19,7 +19,7 @@ const SPOTS = new Map([
 
 // Dozwolona odległość od respu (w kratkach, także po skosie); od ALERT_RANGE kratek dalej już nie ostrzegamy.
 const MAX_DISTANCE = 1;
-const ALERT_RANGE = 10;
+const ALERT_RANGE = 15;
 // Tylko wojownik i paladyn.
 const PROFS = new Set(['w', 'p']);
 const CHECK_INTERVAL = 200;
@@ -59,7 +59,7 @@ export default {
     // Stare id (było „Sala Tronowa”) — klucz zapisu włączenia hub_<id>, zmiana wyłączyłaby dodatek.
     id: 'throne-room',
     name: 'Pozycja na tytanie',
-    description: 'Woj/pal: na mapie tytana ekran świeci na czerwono, gdy stoisz dalej niż kratkę od respu (bliżej niż 10 kratek).',
+    description: 'Woj/pal: na mapie tytana ekran świeci na czerwono, gdy stoisz dalej niż kratkę od respu (bliżej niż 15 kratek).',
     dev: true,
 
     run() {
