@@ -49,14 +49,6 @@ const CSS = `
     /* Wyróżniony gracz: złota gwiazdka przed nickiem, nigdy nie wyszarzony. */
     /* Wyróżniony: złoty pasek z lewej (gradient, żeby nie zabić zielonej ramki zaznaczenia). */
     #tpqPanel .pqi-row.tpq-prio { background-image: linear-gradient(90deg, #e8d25a 2px, transparent 2px); }
-    /* Gwiazdka w wierszu: przełącza wyróżnienie. */
-    #tpqPanel .tpq-star {
-        flex-shrink: 0; width: 12px; text-align: center; cursor: pointer; font-size: 12px; line-height: 1;
-        color: rgba(255,255,255,0.35); transition: color 0.1s;
-    }
-    #tpqPanel .tpq-star:hover { color: #fff; }
-    #tpqPanel .tpq-star.on { color: #e8d25a; }
-    #tpqPanel .tpq-star.on:hover { color: #fc3e40; }
 
     #tpqAutoPanel { position: absolute !important; z-index: 101 !important; width: 270px; }
     #tpqAutoPanel .content { padding: 3px 4px 4px; font-size: 11px; color: #ddd; }
@@ -166,10 +158,20 @@ function savePriority() {
 
 export const isPriority = p => prioRankByNick.has(lower(p.nick));
 
-/** Gwiazdka w wierszu listy (rowExtraHtml titan-party). */
-export const starHtml = p => (isPriority(p)
-    ? '<span class="tpq-star on" title="Usuń z wyróżnionych">★</span>'
-    : '<span class="tpq-star" title="Wyróżnij (priorytet w auto grupie)">☆</span>');
+/** Przełącza wyróżnienie gracza; po zmianie woła onPriorityChange (ustawiane przez setupAutoGroup). */
+let onPriorityChange = () => {};
+export function togglePriority(p) {
+    if (isPriority(p)) {
+        priority.splice(prioRankByNick.get(lower(p.nick)), 1);
+    } else {
+        priority.push({ nick: String(p.nick).trim(), lvl: p.lvl ?? null, prof: p.prof ?? null });
+    }
+    savePriority();
+    onPriorityChange();
+}
+
+/** Pozycja menu PPM listy titan-party. */
+export const priorityMenuItems = p => [[isPriority(p) ? 'Usuń wyróżnienie' : 'Wyróżnij (priorytet)', () => togglePriority(p)]];
 /** Pozycja na liście wyróżnionych; reszta za nimi. */
 export const prioRank = p => prioRankByNick.get(lower(p.nick)) ?? Number.MAX_SAFE_INTEGER;
 
@@ -472,22 +474,7 @@ export function setupAutoGroup(api, rerender, totalHours) {
         return true;
     }
 
-    // Gwiazdka w wierszu — w fazie capture, żeby klik nie zaznaczał wiersza.
-    panel.addEventListener('click', e => {
-        const star = e.target.closest('.tpq-star');
-        if (!star) return;
-        e.stopPropagation();
-        const id = +star.closest('.pqi-row')?.dataset.id;
-        const p = api.getPlayers().find(x => x.id === id);
-        if (!p) return;
-        if (isPriority(p)) {
-            priority.splice(prioRankByNick.get(lower(p.nick)), 1);
-            savePriority();
-        } else {
-            addPriority(p);
-        }
-        onPriorityChanged();
-    }, true);
+    onPriorityChange = () => onPriorityChanged();
 
     function onPriorityChanged() {
         renderPrio();

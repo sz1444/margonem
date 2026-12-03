@@ -209,7 +209,7 @@ function playerKind(p, myClanId) {
 /**
  * PPM na graczu: „Pokaż ekwipunek” i „Zaproś do grupy” (albo „Wyrzuć z grupy”) — te same akcje, co w menu gracza w grze.
  */
-function openPlayerMenu(p, e, { canKick = false, canLead = false } = {}) {
+function openPlayerMenu(p, e, { canKick = false, canLead = false, extraItems = [] } = {}) {
     const engine = win.Engine;
     if (!engine?.interface?.showPopupMenu) return;
     const t = (key, fallback, category) => (typeof win._t === 'function' ? win._t(key, null, category) : fallback);
@@ -229,6 +229,7 @@ function openPlayerMenu(p, e, { canKick = false, canLead = false } = {}) {
     if (canLead) items.push(['Przekaż dowodzenie', () => givePartyLead(p.id)]);
     if (canKick) items.push(['Wyrzuć z grupy', () => kickFromParty(p.id)]);
     else items.push([t('team_invite', 'Zaproś do grupy', 'menu'), () => inviteToParty(p.id)]);
+    items.push(...extraItems);
     engine.interface.showPopupMenu(items, e, { header: escapeHtml(p.nick) });
 }
 
@@ -240,6 +241,7 @@ const PARTY_ICONS_URL = 'https://margonem.vercel.app/assets/party-icons.png';
  * żeby nie kolidować z oryginałem; szersze wiersze → większe columnBreakpoints. extension: { setup(rerender), rowExtraHtml(p), rowClass(p), comparePlayers(a, b) } —
  * dodatkowa treść za poziomem i własna kolejność (przy remisie: rodzaj relacji, nick).
  * extension.includePlayer(p): true → gracz spoza klanu/sojuszu/przyjaciół też trafia na listę.
+ * extension.menuItems(p): dodatkowe pozycje menu PPM — [[etykieta, fn], ...].
  * setup dostaje drugi argument — api: { panel, getPlayers(), setSelected(players), createParty() }.
  * allowKick: dowódca grupy widzi przy jej członkach „−” (wyrzuć) zamiast „+”.
  * partyProfs: pod listą skład grupy wg profesji (0b 1w …), po najechaniu na profesję — nicki.
@@ -491,7 +493,7 @@ export function createQuickParty({
                 e.preventDefault();
                 e.stopPropagation();
                 const p = collectPlayers().find(x => x.id === +row.dataset.id);
-                if (p) openPlayerMenu(p, e, { canKick: canKick(p), canLead: allowLead && canKick(p) });
+                if (p) openPlayerMenu(p, e, { canKick: canKick(p), canLead: allowLead && canKick(p), extraItems: extension.menuItems?.(p) ?? [] });
             });
 
             /** Pierwszy „⇄” wybiera gracza, drugi (po drugiej stronie) podmienia, ponowny na wybranym — anuluje. */

@@ -5,7 +5,7 @@ import { showTooltip, hideTooltip } from '../../core/ui.js';
 import { gmRequest } from '../../core/env.js';
 import { getMapName } from '../../core/game.js';
 import { BASE_URL, getSession } from '../auth.js';
-import { setupAutoGroup, isPriority, prioRank, starHtml } from './titan-auto-group.js';
+import { setupAutoGroup, isPriority, prioRank, priorityMenuItems } from './titan-auto-group.js';
 
 // Auto grupa (skład wg profesji + wyróżnieni gracze) — na razie tylko w wersji dev.
 const AUTO_GROUP = __HIDDEN_DEV__;
@@ -224,7 +224,9 @@ export default createQuickParty({
             refresh();
             setInterval(refresh, STALE_CHECK_INTERVAL);
         },
-        rowExtraHtml: p => (AUTO_GROUP ? starHtml(p) : '') + hoursHtml(p),
+        rowExtraHtml: hoursHtml,
+        // PPM: Wyróżnij / Usuń wyróżnienie.
+        menuItems: p => (AUTO_GROUP ? priorityMenuItems(p) : []),
         // Wyróżniony gracz: gwiazdka i nigdy nie wyszarzony za mało godzin.
         rowClass: p => (AUTO_GROUP && isPriority(p) ? 'tpq-prio' : hoursByAccount && !isRegular(p) ? 'tpq-low' : ''),
         // Wyróżnieni są na liście także spoza klanu / sojuszu / przyjaciół.
