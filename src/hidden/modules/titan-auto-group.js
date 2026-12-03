@@ -4,7 +4,9 @@ import { injectStyle, isolateWheel, isTypingTarget } from '../../core/dom.js';
 import { keyLabel, matchesBinding, captureNextKey, MODIFIER_KEYS } from '../../core/keyboard.js';
 import { win } from '../../core/env.js';
 import { loadJSON, saveJSON } from '../../core/storage.js';
-import { getClanId } from '../../core/game.js';
+import {
+    getClanId, getHeroId, getPartyMembers, isInParty, isPartyLeader, inviteToParty, kickFromParty,
+} from '../../core/game.js';
 import { makeDraggable } from '../../core/drag.js';
 
 const COMP_KEY = 'tpq_auto_comp';
@@ -67,6 +69,16 @@ const CSS = `
     #tpqAutoPanel .tpqa-line .button .label { font-size: 10px; white-space: nowrap; }
     #tpqAutoPanel .tpqa-list { max-height: 150px; overflow-y: auto; }
     #tpqAutoPanel .tpqa-list:empty { display: none; }
+    /* Scroll jak w oknach gry: cienki, brązowy suwak na ciemnym tle. */
+    /* scrollbar-width w Chrome wyłącza ::-webkit-scrollbar — więc tylko dla Firefoksa. */
+    @supports not selector(::-webkit-scrollbar) {
+        #tpqAutoPanel *, #tpqPanel * { scrollbar-width: thin; scrollbar-color: #5a4734 rgba(0,0,0,0.4); }
+    }
+    #tpqAutoPanel ::-webkit-scrollbar, #tpqPanel ::-webkit-scrollbar { width: 4px; height: 4px; }
+    #tpqAutoPanel ::-webkit-scrollbar-track, #tpqPanel ::-webkit-scrollbar-track { background: rgba(0,0,0,0.4); border-radius: 2px; }
+    #tpqAutoPanel ::-webkit-scrollbar-thumb, #tpqPanel ::-webkit-scrollbar-thumb { background: #5a4734; border-radius: 2px; }
+    #tpqAutoPanel ::-webkit-scrollbar-thumb:hover, #tpqPanel ::-webkit-scrollbar-thumb:hover { background: #7a6248; }
+    #tpqAutoPanel .tpqa-list { padding-right: 2px; }
     #tpqAutoPanel .tpqa-item { display: flex; align-items: center; gap: 4px; padding: 1px 3px; margin-bottom: 1px; background: rgba(0,0,0,0.25); border-radius: 2px; }
     #tpqAutoPanel .tpqa-item .nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #tpqAutoPanel .tpqa-item .meta { color: rgba(255,255,255,0.5); font-size: 10px; white-space: nowrap; }
@@ -252,6 +264,48 @@ function autoPick(players, totalHours) {
 }
 
 /**
+ * Lider: zaprasza wybranych, a wyrzuca tylko tylu członków spoza wyboru, ilu trzeba, żeby zrobić im miejsce —
+ * każdy wyrzucony ma kogoś na swoje miejsce. Najpierw lecą: niewyróżnieni, spoza mapy, AFK, tej samej profesji
+ * co zapraszani, z najmniejszą liczbą godzin. Zapraszamy dopiero, gdy wyrzuceni znikną z grupy. → { invited, kicked }
+ */
+function applyAsLeader(picked, players, totalHours) {
+    const myId = getHeroId();
+    const members = getPartyMembers().filter(m => m.id !== myId);
+    const memberIds = new Set(members.map(m => m.id));
+    const pickedIds = new Set(picked.map(p => p.id));
+    const toInvite = picked.filter(p => !memberIds.has(p.id));
+    const free = MAX_INVITED - members.length;
+    const needKick = Math.max(0, toInvite.length - free);
+
+    const inviteProfs = new Set(toInvite.map(p => p.prof));
+    const onMap = id => players.find(p => p.id === id);
+    const kickOrder = m => {
+        const p = onMap(m.id);
+        const prof = p?.prof ?? m.prof;
+        return [isPriority(m) ? 1 : 0, p ? 1 : 0, p?.afk ? 0 : 1, inviteProfs.has(prof) ? 0 : 1, p ? totalHours(p) : 0];
+    };
+    const byKickOrder = (a, b) => {
+        const ka = kickOrder(a);
+        const kb = kickOrder(b);
+        for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+        return 0;
+    };
+    const toKick = members.filter(m => !pickedIds.has(m.id)).sort(byKickOrder).slice(0, needKick);
+
+    toKick.forEach(m => kickFromParty(m.id));
+    const kickIds = new Set(toKick.map(m => m.id));
+    const started = Date.now();
+    const inviteWhenRoom = () => {
+        const stillIn = getPartyMembers().some(m => kickIds.has(m.id));
+        if (stillIn && Date.now() - started < 3000) return setTimeout(inviteWhenRoom, 150);
+        toInvite.forEach(p => inviteToParty(p.id));
+    };
+    if (toKick.length) setTimeout(inviteWhenRoom, 150);
+    else inviteWhenRoom();
+    return { invited: toInvite.length, kicked: toKick.length };
+}
+
+/**
  * Podpina auto grupę pod panel titan-party. `api` z createQuickParty, `rerender` przerysowuje listę,
  * `totalHours(p)` — godziny gracza (ten + poprzedni miesiąc).
  */
@@ -283,8 +337,14 @@ export function setupAutoGroup(api, rerender, totalHours) {
         const { picked, missing } = autoPick(api.getPlayers(), totalHours);
         if (!picked.length) return showMsg(`Nikogo pasującego na mapie${missing.length ? ` (brakuje: ${missing.join(' ')})` : ''}`);
         api.setSelected(picked);
+        const missingText = missing.length ? ` · brakuje: ${missing.join(' ')}` : '';
+        if (isInParty() && isPartyLeader()) {
+            const { invited, kicked } = applyAsLeader(picked, api.getPlayers(), totalHours);
+            return showMsg(invited ? `Zapraszam ${invited}${kicked ? ` · wyrzucam ${kicked}` : ''}${missingText}` : `Skład bez zmian${missingText}`);
+        }
+        // Bez grupy (albo nie jesteśmy liderem — wtedy opuszczamy ją i zapraszamy od nowa).
         api.createParty();
-        showMsg(`Zapraszam ${picked.length}${missing.length ? ` · brakuje: ${missing.join(' ')}` : ''}`);
+        showMsg(`Zapraszam ${picked.length}${missingText}`);
     }
     panel.querySelector('#tpqAutoBtn').addEventListener('click', e => {
         e.stopPropagation();
