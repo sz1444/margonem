@@ -174,8 +174,8 @@ const RELATION_FRIEND = [2, 'fr'];
 const RELATION_CLAN = [4, 'cl'];
 const RELATION_CLAN_ALLY = [5, 'cl-fr'];
 
-// Kolejność na liście: klan, sojusz, przyjaciele, reszta obecnej grupy.
-const KIND_ORDER = ['clan', 'ally', 'friend', 'group'];
+// Kolejność na liście: klan, sojusz, przyjaciele, reszta obecnej grupy, dołożeni przez extension.includePlayer.
+const KIND_ORDER = ['clan', 'ally', 'friend', 'group', 'other'];
 
 // Domyślne kolory gry (HandHeldMiniMapData) — te same co w „Kto tu jest”; klucz = rodzaj na minimapie.
 // Członek obecnej grupy ma w grze kolor grupy niezależnie od relacji.
@@ -184,11 +184,13 @@ const KIND_COLORS = {
     ally: { key: 'cl-fr', color: '#ffba37' },
     friend: { key: 'fr', color: '#46a31d' },
     group: { key: 'group', color: '#b554ff' },
+    other: { key: null, color: '#eaeaea' },
 };
 
 /** Kolor relacji z ustawień minimapy gracza, a gdy się nie da — domyślny z gry. */
 function kindColor(kind) {
     const { key, color } = KIND_COLORS[kind];
+    if (!key) return color;
     try {
         const custom = win.Engine?.miniMapController?.handHeldMiniMapController?.getColorByKind?.(key);
         if (typeof custom === 'string' && custom.startsWith('#')) return custom;
@@ -237,6 +239,8 @@ const PARTY_ICONS_URL = 'https://margonem.vercel.app/assets/party-icons.png';
  * Quick Party jako dodatek. Kopie (np. w ukrytych dodatkach) podają własne id, panelId i storagePrefix,
  * żeby nie kolidować z oryginałem; szersze wiersze → większe columnBreakpoints. extension: { setup(rerender), rowExtraHtml(p), rowClass(p), comparePlayers(a, b) } —
  * dodatkowa treść za poziomem i własna kolejność (przy remisie: rodzaj relacji, nick).
+ * extension.includePlayer(p): true → gracz spoza klanu/sojuszu/przyjaciół też trafia na listę.
+ * setup dostaje drugi argument — api: { panel, getPlayers(), setSelected(players), createParty() }.
  * allowKick: dowódca grupy widzi przy jej członkach „−” (wyrzuć) zamiast „+”.
  * partyProfs: pod listą skład grupy wg profesji (0b 1w …), po najechaniu na profesję — nicki.
  * gameIcons: ikonki z arkusza gry zamiast znaków (✕ ♛ ⇄ +).
@@ -336,7 +340,7 @@ export function createQuickParty({
                 for (const p of getMapPlayers()) {
                     if (p.id === myId) continue;
                     const inParty = partyIds.has(p.id);
-                    const kind = playerKind(p, myClanId) || (inParty && 'group');
+                    const kind = playerKind(p, myClanId) || (inParty && 'group') || (extension.includePlayer?.(p) && 'other');
                     if (kind) players.push({ ...p, kind, inParty });
                 }
                 for (const id of selected.keys()) if (!players.some(p => p.id === id)) selected.delete(id);
@@ -580,7 +584,17 @@ export function createQuickParty({
             setInterval(() => { if (!isCollapsed) render(); }, 500);
 
             render(true);
-            extension.setup?.(() => render(true));
+            extension.setup?.(() => render(true), {
+                panel,
+                getPlayers: collectPlayers,
+                /** Zastępuje zaznaczenie podanymi graczami (do limitu grupy). */
+                setSelected(players) {
+                    selected.clear();
+                    for (const p of players.slice(0, MAX_SELECTED)) selected.set(p.id, p);
+                    render(true);
+                },
+                createParty: newParty,
+            });
         },
     };
 }

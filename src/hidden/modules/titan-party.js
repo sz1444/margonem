@@ -5,6 +5,10 @@ import { showTooltip, hideTooltip } from '../../core/ui.js';
 import { gmRequest } from '../../core/env.js';
 import { getMapName } from '../../core/game.js';
 import { BASE_URL, getSession } from '../auth.js';
+import { setupAutoGroup, isPriority, prioRank } from './titan-auto-group.js';
+
+// Auto grupa (skład wg profesji + wyróżnieni gracze) — na razie tylko w wersji dev.
+const AUTO_GROUP = __HIDDEN_DEV__;
 
 // Serwer trzyma odpowiedź godzinę (api/hidden/titan-hour.js) — częściej nie ma sensu pytać.
 const REFRESH_INTERVAL = 60 * 60 * 1000;
@@ -204,8 +208,9 @@ export default createQuickParty({
     gameIcons: true,
     partyProfs: true,
     extension: {
-        setup(rerender) {
+        setup(rerender, api) {
             injectStyle(CSS);
+            if (AUTO_GROUP) setupAutoGroup(api, rerender, totalHours);
             setupHoursTooltip();
             if (applyHours(loadCached()?.data)) rerender();
             // Pobieramy tylko, gdy zapis jest starszy niż godzina (inna karta mogła już go odświeżyć).
@@ -220,8 +225,11 @@ export default createQuickParty({
             setInterval(refresh, STALE_CHECK_INTERVAL);
         },
         rowExtraHtml: hoursHtml,
-        rowClass: p => (hoursByAccount && !isRegular(p) ? 'tpq-low' : ''),
-        // Najwięcej godzin (ten + poprzedni miesiąc) na górze.
-        comparePlayers: (a, b) => totalHours(b) - totalHours(a),
+        // Wyróżniony gracz: gwiazdka i nigdy nie wyszarzony za mało godzin.
+        rowClass: p => (AUTO_GROUP && isPriority(p) ? 'tpq-prio' : hoursByAccount && !isRegular(p) ? 'tpq-low' : ''),
+        // Wyróżnieni są na liście także spoza klanu / sojuszu / przyjaciół.
+        includePlayer: p => AUTO_GROUP && isPriority(p),
+        // Wyróżnieni na górze (w ich kolejności), potem najwięcej godzin (ten + poprzedni miesiąc).
+        comparePlayers: (a, b) => (AUTO_GROUP ? prioRank(a) - prioRank(b) : 0) || totalHours(b) - totalHours(a),
     },
 });
