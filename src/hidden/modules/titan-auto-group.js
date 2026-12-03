@@ -1,21 +1,19 @@
 // Auto grupa do titan-party: skład wg profesji wpisany ręcznie, wybór po godzinach na tytanach,
 // a wyróżnieni gracze (priorytet) mają pierwszeństwo nawet przed godzinami. Wszystko w localStorage.
 import { injectStyle, isolateWheel } from '../../core/dom.js';
-import { win, gmRequest } from '../../core/env.js';
+import { win } from '../../core/env.js';
 import { loadJSON, saveJSON } from '../../core/storage.js';
-import { getClanId, getWorldName } from '../../core/game.js';
+import { getClanId } from '../../core/game.js';
 import { makeDraggable } from '../../core/drag.js';
 
 const COMP_KEY = 'tpq_auto_comp';
 const PRIO_KEY = 'tpq_priority';
-const CLAN_KEY = 'tpq_auto_clan';
 const POS_KEY = 'tpq_auto_pos';
 
 // Grupa: bohater + 9.
 const PARTY_SIZE = 10;
 const MAX_INVITED = PARTY_SIZE - 1;
-const ONLINE_TTL = 60 * 1000;
-const MAX_SUGGESTIONS = 8;
+const CLAN_TIMEOUT = 6000;
 
 // Kolejność jak w oknie grupy gry.
 const PROFS = [
@@ -70,8 +68,6 @@ const CSS = `
     #tpqAutoPanel .tpqa-act.rm:hover { color: #fc3e40; }
     #tpqAutoPanel .tpqa-act.done { color: #e8d25a; cursor: default; }
     #tpqAutoPanel .tpqa-hint { color: rgba(255,255,255,0.45); font-size: 10px; font-style: italic; padding: 1px 3px; }
-    #tpqAutoPanel .tpqa-suggest .tpqa-item { cursor: pointer; }
-    #tpqAutoPanel .tpqa-suggest .tpqa-item:hover { filter: brightness(1.3); }
 `;
 
 const PANEL_HTML = `
@@ -88,16 +84,11 @@ const PANEL_HTML = `
         <div class="tpqa-comp" id="tpqaComp">
             ${PROFS.map(p => `<label title="${p.name}">${p.code}<input type="number" min="0" max="${PARTY_SIZE}" data-prof="${p.code}"></label>`).join('')}
         </div>
-        <div class="tpqa-title"><span>Dodaj wyróżnionego (nick)</span></div>
+        <div class="tpqa-title"><span>Dodaj wyróżnionego</span><span id="tpqaClanInfo"></span></div>
         <div class="tpqa-line">
-            <input id="tpqaNick" placeholder="Nick — szukaj na liście online" autocomplete="off">
-            <div class="button green small" id="tpqaAdd"><div class="background"></div><div class="label">Dodaj</div></div>
-        </div>
-        <div class="tpqa-list tpqa-suggest" id="tpqaSuggest"></div>
-        <div class="tpqa-title"><span>Dodaj z klanu</span></div>
-        <div class="tpqa-line">
-            <input id="tpqaClan" placeholder="ID klanu albo link do klanu" autocomplete="off">
-            <div class="button green small" id="tpqaClanBtn"><div class="background"></div><div class="label">Pobierz</div></div>
+            <input id="tpqaNick" placeholder="Nick — szukaj w klanie" autocomplete="off">
+            <div class="button green small" id="tpqaAdd" title="Dodaj wpisany nick (także spoza klanu)"><div class="background"></div><div class="label">Dodaj</div></div>
+            <div class="button green small" id="tpqaClanBtn" title="Pobierz z gry listę członków klanu"><div class="background"></div><div class="label">Klan</div></div>
         </div>
         <div class="tpqa-list" id="tpqaClanList"></div>
         <div class="tpqa-title"><span>Wyróżnieni (priorytet)</span><span id="tpqaPrioCount"></span></div>
@@ -135,45 +126,85 @@ export const isPriority = p => prioRankByNick.has(lower(p.nick));
 /** Pozycja na liście wyróżnionych; reszta za nimi. */
 export const prioRank = p => prioRankByNick.get(lower(p.nick)) ?? Number.MAX_SAFE_INTEGER;
 
-// --- lista online (staticinfo) ---
+// --- członkowie klanu z silnika gry ---
 
-let onlineCache = { at: 0, players: [] };
+const PROF_CODES = new Set(PROFS.map(p => p.code));
+const num = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
 
-/** [{ nick, lvl, prof }] graczy online na tym świecie; cache minutę. */
-async function fetchOnline() {
-    if (Date.now() - onlineCache.at < ONLINE_TTL) return onlineCache.players;
-    try {
-        const world = lower(getWorldName());
-        const res = await gmRequest({ method: 'GET', url: `https://staticinfo.margonem.pl/online/${world}.json` });
-        const players = JSON.parse(res.responseText).map(p => ({ nick: p.n, lvl: Number(p.l) || null, prof: p.p || null }));
-        onlineCache = { at: Date.now(), players };
-    } catch {}
-    return onlineCache.players;
+/** Lista w formacie płaskim [id, nick, lvl, prof, ...]: długość rekordu z odstępów między kodami profesji. */
+function parseFlatMembers(list) {
+    const profIdx = list.map((v, i) => (PROF_CODES.has(v) ? i : -1)).filter(i => i >= 0);
+    if (!profIdx.length) return [];
+    const diffs = new Map();
+    for (let i = 1; i < profIdx.length; i++) {
+        const d = profIdx[i] - profIdx[i - 1];
+        diffs.set(d, (diffs.get(d) ?? 0) + 1);
+    }
+    const stride = diffs.size ? [...diffs].sort((a, b) => b[1] - a[1])[0][0] : list.length;
+    const off = profIdx[0] % stride;
+    const out = [];
+    for (let start = 0; start + stride <= list.length; start += stride) {
+        const rec = list.slice(start, start + stride);
+        const nickIdx = rec.findIndex((v, j) => j !== off && typeof v === 'string' && v.trim().length >= 2 && !/^-?\d+$/.test(v));
+        if (nickIdx < 0) continue;
+        const lvl = rec.slice(nickIdx + 1).map(Number).find(n => Number.isInteger(n) && n > 0 && n <= 1000) ?? null;
+        out.push({ nick: rec[nickIdx].trim(), lvl, prof: PROF_CODES.has(rec[off]) ? rec[off] : null, online: null });
+    }
+    return out;
 }
 
-const PROF_BY_NAME = Object.fromEntries(PROFS.map(p => [p.name.toLowerCase(), p.code]));
+/** Odpowiedź gry na clan&a=members → [{ nick, lvl, prof, online }]. Obsługuje obiekty i listę płaską. */
+function parseMembers(raw) {
+    let src = raw?.members ?? raw?.clan?.members ?? raw;
+    if (typeof src === 'string') src = src.split(',');
+    const list = Array.isArray(src) ? src : src && typeof src === 'object' ? Object.values(src) : [];
+    if (list.length && list.every(x => x && typeof x === 'object')) {
+        return list.map(o => {
+            const d = o.d ?? o;
+            const online = d.online ?? d.on ?? d.isOnline;
+            return {
+                nick: String(d.nick ?? d.n ?? d.name ?? '').trim(),
+                lvl: num(d.lvl ?? d.l ?? d.level),
+                prof: PROF_CODES.has(d.prof ?? d.p) ? (d.prof ?? d.p) : null,
+                online: online == null ? null : !!Number(online) || online === true,
+            };
+        }).filter(p => p.nick);
+    }
+    return parseFlatMembers(list);
+}
 
-/** Tabela członków ze strony klanu: wiersze td.nick / td.level / td.prof → [{ nick, lvl, prof }]. */
-function parseClanTable(html) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    return [...doc.querySelectorAll('tbody tr')].map(tr => {
-        const text = sel => tr.querySelector(sel)?.textContent.trim() ?? '';
-        return {
-            nick: text('td.nick'),
-            lvl: parseInt(text('td.level')) || null,
-            prof: PROF_BY_NAME[text('td.prof').toLowerCase()] ?? null,
+/**
+ * Prosi grę o członków własnego klanu (clan&a=members) i łapie odpowiedź: callbackiem _g
+ * albo przez dispatcher.on_members — co przyjdzie pierwsze. Surowa odpowiedź w window.__tpqClanRaw (do diagnozy).
+ */
+function fetchClanMembers() {
+    return new Promise((resolve, reject) => {
+        const dispatcher = win.Engine?.communication?.dispatcher;
+        if (!getClanId()) return reject(new Error('Nie jesteś w klanie'));
+        if (typeof win._g !== 'function') return reject(new Error('Gra niegotowa'));
+
+        let done = false;
+        const original = dispatcher?.on_members;
+        const finish = (raw, err) => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            if (dispatcher && dispatcher.on_members !== original) dispatcher.on_members = original;
+            if (err) return reject(err);
+            win.__tpqClanRaw = raw;
+            const members = parseMembers(raw);
+            if (!members.length) console.warn('titan-party: nie rozpoznano listy klanu', raw);
+            resolve(members);
         };
-    }).filter(p => p.nick);
-}
-
-/** Członkowie klanu ze strony klanu na margonem.pl. */
-async function fetchClan(clanId) {
-    const res = await gmRequest({
-        method: 'GET',
-        url: `https://www.margonem.pl/guilds/view,${getWorldName()},${clanId}`,
-        headers: { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+        if (dispatcher) {
+            dispatcher.on_members = function (data, ...rest) {
+                finish({ members: data });
+                return original?.call(this, data, ...rest);
+            };
+        }
+        const timer = setTimeout(() => finish(null, new Error('Gra nie odpowiedziała')), CLAN_TIMEOUT);
+        win._g('clan&a=members', data => { if (data?.members) finish(data); });
     });
-    return parseClanTable(res.responseText);
 }
 
 // --- wybór graczy ---
@@ -252,14 +283,13 @@ export function setupAutoGroup(api, rerender, totalHours) {
 
     const $ = sel => cfg.querySelector(sel);
     const nickInput = $('#tpqaNick');
-    const clanInput = $('#tpqaClan');
 
     function openCfg() {
         cfg.style.display = 'block';
-        clanInput.value ||= loadJSON(CLAN_KEY, null) ?? getClanId() ?? '';
         renderComp();
         renderPrio();
-        fetchOnline();
+        // Lista klanu raz na otwarcie strony; potem odświeżenie przyciskiem „Klan”.
+        if (!clanMembers) loadClan();
     }
     panel.querySelector('#tpqAutoCfgBtn').addEventListener('click', e => {
         e.stopPropagation();
@@ -305,7 +335,6 @@ export function setupAutoGroup(api, rerender, totalHours) {
 
     function onPriorityChanged() {
         renderPrio();
-        renderSuggest();
         renderClanList();
         rerender();
     }
@@ -336,54 +365,76 @@ export function setupAutoGroup(api, rerender, totalHours) {
         onPriorityChanged();
     });
 
-    // Nick + podpowiedzi z listy online
-    let suggestions = [];
-    function renderSuggest() {
+    // Klan (z gry) — pole nicku filtruje listę; „Dodaj” dodaje wpisany nick, także spoza klanu.
+    let clanMembers = null; // [{ nick, lvl, prof, online }] albo null
+    let clanLoading = false;
+    const filteredClan = () => {
         const q = lower(nickInput.value);
-        const el = $('#tpqaSuggest');
-        if (!q) {
-            suggestions = [];
+        return (clanMembers ?? []).filter(p => !q || lower(p.nick).includes(q));
+    };
+    function renderClanList() {
+        const el = $('#tpqaClanList');
+        $('#tpqaClanInfo').textContent = clanMembers ? `klan: ${clanMembers.length}` : '';
+        if (clanLoading) {
+            el.innerHTML = '<div class="tpqa-hint">Pobieranie listy klanu…</div>';
+            return;
+        }
+        if (!clanMembers) {
             el.innerHTML = '';
             return;
         }
-        suggestions = onlineCache.players
-            .filter(p => lower(p.nick).includes(q))
-            .sort((a, b) => lower(a.nick).startsWith(q) === lower(b.nick).startsWith(q)
-                ? a.nick.localeCompare(b.nick) : lower(a.nick).startsWith(q) ? -1 : 1)
-            .slice(0, MAX_SUGGESTIONS);
-        el.innerHTML = suggestions.length
-            ? suggestions.map((p, i) => {
+        const shown = filteredClan();
+        if (!shown.length) {
+            el.innerHTML = `<div class="tpqa-hint">${clanMembers.length ? 'Brak takiego nicku w klanie — „Dodaj” doda sam nick.' : 'Nie rozpoznano listy klanu.'}</div>`;
+            return;
+        }
+        const left = shown.filter(p => !isPriority(p)).length;
+        el.innerHTML = (left ? `<div class="tpqa-item"><span class="nick" style="color: rgba(255,255,255,0.6);">${shown.length === clanMembers.length ? 'Cały klan' : 'Znalezieni'}: ${shown.length}</span><span class="tpqa-act" data-all="1">+ wszyscy</span></div>` : '')
+            + shown.map((p, i) => {
                 const done = isPriority(p);
                 return `<div class="tpqa-item" data-i="${i}">
                     <span class="nick">${escapeHtml(p.nick)}</span>
-                    <span class="meta">${escapeHtml(metaText(p))}</span>
-                    <span class="tpqa-act${done ? ' done' : ''}">${done ? '★' : '+'}</span>
+                    <span class="meta${p.online ? ' here' : ''}"${p.online != null ? ` title="${p.online ? 'Online' : 'Offline'}"` : ''}>${escapeHtml(metaText(p))}</span>
+                    <span class="tpqa-act${done ? ' done' : ''}" data-add="1">${done ? '★' : '+'}</span>
                 </div>`;
-            }).join('')
-            : '<div class="tpqa-hint">Nie ma online — „Dodaj” doda sam nick.</div>';
+            }).join('');
     }
-    let suggestTimer = null;
-    nickInput.addEventListener('input', () => {
-        clearTimeout(suggestTimer);
-        suggestTimer = setTimeout(async () => {
-            await fetchOnline();
-            renderSuggest();
-        }, 150);
-    });
-    $('#tpqaSuggest').addEventListener('click', e => {
-        const item = e.target.closest('.tpqa-item');
-        if (!item) return;
-        e.stopPropagation();
-        if (addPriority(suggestions[+item.dataset.i])) {
-            nickInput.value = '';
-            onPriorityChanged();
+    async function loadClan() {
+        if (clanLoading) return;
+        clanLoading = true;
+        renderClanList();
+        try {
+            clanMembers = (await fetchClanMembers())
+                .sort((a, b) => ((b.online ?? 0) - (a.online ?? 0)) || a.nick.localeCompare(b.nick));
+        } catch (err) {
+            clanMembers = null;
+            clanLoading = false;
+            $('#tpqaClanList').innerHTML = `<div class="tpqa-hint">${escapeHtml(err.message)}</div>`;
+            return;
         }
+        clanLoading = false;
+        renderClanList();
+    }
+    $('#tpqaClanBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        loadClan();
     });
+    $('#tpqaClanList').addEventListener('click', e => {
+        const act = e.target.closest('.tpqa-act');
+        if (!act) return;
+        e.stopPropagation();
+        const shown = filteredClan();
+        if (act.dataset.all) shown.forEach(addPriority);
+        else if (act.dataset.add) addPriority(shown[+act.closest('.tpqa-item').dataset.i]);
+        onPriorityChanged();
+    });
+    nickInput.addEventListener('input', renderClanList);
+
     function addTypedNick() {
         const nick = nickInput.value.trim();
         if (!nick) return;
-        // Pełny nick z listy online / mapy, jeśli jest — z poprawną wielkością liter i profesją.
-        const known = onlineCache.players.find(p => lower(p.nick) === lower(nick)) ?? mapPlayerByNick(nick);
+        // Z klanu / z mapy bierzemy pełny nick z poprawną wielkością liter, poziom i profesję.
+        const known = clanMembers?.find(p => lower(p.nick) === lower(nick)) ?? mapPlayerByNick(nick);
         addPriority(known ?? { nick });
         nickInput.value = '';
         onPriorityChanged();
@@ -394,77 +445,6 @@ export function setupAutoGroup(api, rerender, totalHours) {
     });
     nickInput.addEventListener('keydown', e => {
         if (e.key === 'Enter') addTypedNick();
-    });
-
-    // Klan
-    let clanMembers = null; // [{ nick, lvl, prof, online }] albo null
-    let clanLabel = '';
-    function renderClanList() {
-        const el = $('#tpqaClanList');
-        if (!clanMembers) {
-            el.innerHTML = '';
-            return;
-        }
-        if (!clanMembers.length) {
-            el.innerHTML = `<div class="tpqa-hint">${escapeHtml(clanLabel)}: nie znaleziono graczy.</div>`;
-            return;
-        }
-        const left = clanMembers.filter(p => !isPriority(p)).length;
-        el.innerHTML = `<div class="tpqa-item">
-                <span class="nick" style="color: rgba(255,255,255,0.7);">${escapeHtml(clanLabel)}: ${clanMembers.length}</span>
-                ${left ? '<span class="tpqa-act" data-all="1">+ wszyscy</span>' : ''}
-                <span class="tpqa-act rm" data-close="1" title="Zamknij">✕</span>
-            </div>`
-            + clanMembers.map((p, i) => {
-                const done = isPriority(p);
-                return `<div class="tpqa-item" data-i="${i}">
-                    <span class="nick">${escapeHtml(p.nick)}</span>
-                    <span class="meta${p.online ? ' here' : ''}" title="${p.online ? 'Online' : 'Offline'}">${escapeHtml(metaText(p))}</span>
-                    <span class="tpqa-act${done ? ' done' : ''}" data-add="1">${done ? '★' : '+'}</span>
-                </div>`;
-            }).join('');
-    }
-    async function loadClan() {
-        const raw = clanInput.value.trim();
-        const clanId = raw.match(/(\d+)\s*\/?\s*$/)?.[1];
-        if (!clanId) {
-            clanMembers = null;
-            $('#tpqaClanList').innerHTML = '<div class="tpqa-hint">Podaj ID klanu (liczba z linku do klanu).</div>';
-            return;
-        }
-        saveJSON(CLAN_KEY, clanId);
-        $('#tpqaClanList').innerHTML = '<div class="tpqa-hint">Pobieranie…</div>';
-        try {
-            const [members, online] = await Promise.all([fetchClan(clanId), fetchOnline()]);
-            const onlineNicks = new Set(online.map(p => lower(p.nick)));
-            clanMembers = members
-                .map(p => ({ ...p, online: onlineNicks.has(lower(p.nick)) }))
-                .sort((a, b) => (b.online - a.online) || a.nick.localeCompare(b.nick));
-            clanLabel = `Klan ${clanId}`;
-        } catch {
-            clanMembers = [];
-            clanLabel = `Klan ${clanId} — błąd pobierania`;
-        }
-        renderClanList();
-    }
-    $('#tpqaClanBtn').addEventListener('click', e => {
-        e.stopPropagation();
-        loadClan();
-    });
-    clanInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') loadClan();
-    });
-    $('#tpqaClanList').addEventListener('click', e => {
-        const act = e.target.closest('.tpqa-act');
-        if (!act) return;
-        e.stopPropagation();
-        if (act.dataset.close) {
-            clanMembers = null;
-            return renderClanList();
-        }
-        if (act.dataset.all) clanMembers.forEach(addPriority);
-        else if (act.dataset.add) addPriority(clanMembers[+act.closest('.tpqa-item').dataset.i]);
-        onPriorityChanged();
     });
 
     // „na mapie” przy wyróżnionych odświeżamy, gdy okno jest otwarte.
