@@ -1,6 +1,7 @@
 // Auto grupa do titan-party: skład wg profesji wpisany ręcznie, wybór po godzinach na tytanach,
 // a wyróżnieni gracze (priorytet) mają pierwszeństwo nawet przed godzinami. Wszystko w localStorage.
-import { injectStyle, isolateWheel } from '../../core/dom.js';
+import { injectStyle, isolateWheel, isTypingTarget } from '../../core/dom.js';
+import { keyLabel, matchesBinding, captureNextKey, MODIFIER_KEYS } from '../../core/keyboard.js';
 import { win } from '../../core/env.js';
 import { loadJSON, saveJSON } from '../../core/storage.js';
 import { getClanId } from '../../core/game.js';
@@ -9,6 +10,7 @@ import { makeDraggable } from '../../core/drag.js';
 const COMP_KEY = 'tpq_auto_comp';
 const PRIO_KEY = 'tpq_priority';
 const POS_KEY = 'tpq_auto_pos';
+const HOTKEY_KEY = 'tpq_auto_hotkey';
 
 // Grupa: bohater + 9.
 const PARTY_SIZE = 10;
@@ -27,13 +29,19 @@ const PROFS = [
 
 const CSS = `
     #tpqPanel .tpq-auto-btn.on { filter: hue-rotate(-110deg) saturate(1.6); }
-    #tpqPanel .tpq-auto-cfg {
-        position: absolute; top: 5px; right: 48px; z-index: 2; cursor: pointer;
+    /* Ikonki w nagłówku jak przyciski okna gry: bez ramki i tła, szare, białe po najechaniu. */
+    #tpqPanel .pqi-select-party, #tpqPanel .tpq-auto-cfg {
+        position: absolute; top: 6px; z-index: 2; cursor: pointer;
         width: 14px; height: 14px; display: flex; align-items: center; justify-content: center;
-        color: #e8d25a; font-size: 10px; line-height: 1;
-        border: 1px solid rgba(255,255,255,0.3); border-radius: 2px; background: rgba(0,0,0,0.5);
+        border: none; border-radius: 0; background: none; box-shadow: none;
+        color: rgba(255,255,255,0.55); font-size: 12px; font-weight: 400; line-height: 1;
+        text-shadow: 0 0 2px #000, 0 1px 1px #000; transition: color 0.1s;
     }
-    #tpqPanel .tpq-auto-cfg:hover { color: #fff; border-color: #fff; }
+    #tpqPanel .pqi-select-party { right: 30px; }
+    #tpqPanel .tpq-auto-cfg { right: 45px; font-size: 13px; }
+    #tpqPanel .pqi-select-party:hover, #tpqPanel .tpq-auto-cfg:hover { color: #fff; background: none; }
+    #tpqAutoPanel .tpqa-key { flex: 1; min-width: 0; height: 18px; line-height: 16px; box-sizing: border-box; padding: 0 4px; text-align: center; color: #eee; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); border-radius: 2px; }
+    #tpqAutoPanel .tpqa-key.rec { color: #fc3e40; border-color: #fc3e40; }
     #tpqPanel .tpq-auto-msg { font-size: 10px; color: #ccc; text-align: center; padding-top: 2px; }
     #tpqPanel .tpq-auto-msg:empty { display: none; }
     /* Wyróżniony gracz: złota gwiazdka przed nickiem, nigdy nie wyszarzony. */
@@ -67,6 +75,14 @@ const CSS = `
     #tpqAutoPanel .tpqa-act:hover { color: #fff; }
     #tpqAutoPanel .tpqa-act.rm:hover { color: #fc3e40; }
     #tpqAutoPanel .tpqa-act.done { color: #e8d25a; cursor: default; }
+    /* Lista klanu: klik w wiersz = dodaj do wyróżnionych; już dodani z gwiazdką, bez klikania. */
+    #tpqAutoPanel #tpqaClanList .tpqa-item { cursor: pointer; }
+    #tpqAutoPanel #tpqaClanList .tpqa-item:hover { filter: brightness(1.3); }
+    #tpqAutoPanel #tpqaClanList .tpqa-item.done { cursor: default; filter: none; }
+    #tpqAutoPanel #tpqaClanList .tpqa-item.done .nick::before { content: '★ '; color: #e8d25a; }
+    #tpqAutoPanel .tpqa-clear { cursor: pointer; font-weight: 400; color: rgba(255,255,255,0.5); margin-left: 6px; }
+    #tpqAutoPanel .tpqa-clear:hover { color: #fc3e40; }
+    #tpqAutoPanel .tpqa-clear.confirm { color: #fc3e40; }
     #tpqAutoPanel .tpqa-hint { color: rgba(255,255,255,0.45); font-size: 10px; font-style: italic; padding: 1px 3px; }
 `;
 
@@ -80,6 +96,12 @@ const PANEL_HTML = `
         </div>
     </div>
     <div class="content">
+        <div class="tpqa-title"><span>Klawisz auto grupy</span></div>
+        <div class="tpqa-line">
+            <div class="tpqa-key" id="tpqaKey"></div>
+            <div class="button green small" id="tpqaKeyRec"><div class="background"></div><div class="label">Przypisz</div></div>
+            <div class="button green small" id="tpqaKeyClear" title="Usuń klawisz"><div class="background"></div><div class="label">✕</div></div>
+        </div>
         <div class="tpqa-title"><span>Skład (z tobą)</span><span class="tpqa-sum" id="tpqaSum"></span></div>
         <div class="tpqa-comp" id="tpqaComp">
             ${PROFS.map(p => `<label title="${p.name}">${p.code}<input type="number" min="0" max="${PARTY_SIZE}" data-prof="${p.code}"></label>`).join('')}
@@ -91,7 +113,7 @@ const PANEL_HTML = `
             <div class="button green small" id="tpqaClanBtn" title="Pobierz z gry listę członków klanu"><div class="background"></div><div class="label">Klan</div></div>
         </div>
         <div class="tpqa-list" id="tpqaClanList"></div>
-        <div class="tpqa-title"><span>Wyróżnieni (priorytet)</span><span id="tpqaPrioCount"></span></div>
+        <div class="tpqa-title"><span>Wyróżnieni (priorytet)</span><span><span id="tpqaPrioCount"></span><span class="tpqa-clear" id="tpqaClearAll" title="Usuń wszystkich wyróżnionych">wyczyść wszystko</span></span></div>
         <div class="tpqa-list" id="tpqaPrio"></div>
     </div>
     <div class="close-button-corner-decor">
@@ -242,7 +264,7 @@ export function setupAutoGroup(api, rerender, totalHours) {
     btns.insertAdjacentHTML('beforeend',
         '<div class="button green small pqi-btn tpq-auto-btn" id="tpqAutoBtn" title="Wybierz graczy wg składu (wyróżnieni, potem godziny) i zrób grupę teraz"><div class="background"></div><div class="label">Auto grupa</div></div>');
     btns.insertAdjacentHTML('afterend', '<div class="tpq-auto-msg" id="tpqAutoMsg"></div>');
-    panel.insertAdjacentHTML('beforeend', '<div class="tpq-auto-cfg" id="tpqAutoCfgBtn" title="Auto grupa — skład i wyróżnieni gracze">⚙</div>');
+    panel.insertAdjacentHTML('beforeend', '<div class="tpq-auto-cfg" id="tpqAutoCfgBtn" title="Auto grupa — skład, wyróżnieni gracze, klawisz">⚙\uFE0E</div>');
     const msgEl = panel.querySelector('#tpqAutoMsg');
     let msgTimer = null;
     const showMsg = text => {
@@ -251,8 +273,7 @@ export function setupAutoGroup(api, rerender, totalHours) {
         msgTimer = setTimeout(() => { msgEl.textContent = ''; }, 8000);
     };
 
-    panel.querySelector('#tpqAutoBtn').addEventListener('click', e => {
-        e.stopPropagation();
+    function runAuto() {
         const total = Object.values(loadComp()).reduce((a, b) => a + b, 0);
         if (!total) {
             showMsg('Ustaw skład w ⚙');
@@ -264,6 +285,19 @@ export function setupAutoGroup(api, rerender, totalHours) {
         api.setSelected(picked);
         api.createParty();
         showMsg(`Zapraszam ${picked.length}${missing.length ? ` · brakuje: ${missing.join(' ')}` : ''}`);
+    }
+    panel.querySelector('#tpqAutoBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        runAuto();
+    });
+
+    // Klawisz auto grupy — działa także przy zwiniętym oknie; nie podczas pisania.
+    const getHotkey = () => loadJSON(HOTKEY_KEY, null);
+    document.addEventListener('keydown', e => {
+        if (e.repeat || isTypingTarget(document.activeElement) || MODIFIER_KEYS.includes(e.key)) return;
+        if (!matchesBinding(e, getHotkey())) return;
+        e.preventDefault();
+        runAuto();
     });
 
     // --- okno konfiguracji ---
@@ -294,11 +328,43 @@ export function setupAutoGroup(api, rerender, totalHours) {
     panel.querySelector('#tpqAutoCfgBtn').addEventListener('click', e => {
         e.stopPropagation();
         if (cfg.style.display === 'none') openCfg();
-        else cfg.style.display = 'none';
+        else { cfg.style.display = 'none'; stopRec(); }
     });
+    // Przypisanie klawisza
+    const keyEl = $('#tpqaKey');
+    const keyRecLabel = $('#tpqaKeyRec .label');
+    let cancelRec = null;
+    const showKey = () => { keyEl.textContent = keyLabel(getHotkey()); };
+    function stopRec() {
+        cancelRec?.();
+        cancelRec = null;
+        keyEl.classList.remove('rec');
+        keyRecLabel.textContent = 'Przypisz';
+        showKey();
+    }
+    $('#tpqaKeyRec').addEventListener('click', e => {
+        e.stopPropagation();
+        if (cancelRec) return stopRec();
+        keyEl.classList.add('rec');
+        keyEl.textContent = 'Naciśnij klawisz… (Esc = anuluj)';
+        keyRecLabel.textContent = 'Anuluj';
+        cancelRec = captureNextKey(ev => {
+            cancelRec = null;
+            if (ev.key !== 'Escape') saveJSON(HOTKEY_KEY, { key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey });
+            stopRec();
+        });
+    });
+    $('#tpqaKeyClear').addEventListener('click', e => {
+        e.stopPropagation();
+        localStorage.removeItem(HOTKEY_KEY);
+        stopRec();
+    });
+    showKey();
+
     $('#tpqaClose').addEventListener('click', e => {
         e.stopPropagation();
         cfg.style.display = 'none';
+        stopRec();
     });
 
     // Skład
@@ -341,6 +407,7 @@ export function setupAutoGroup(api, rerender, totalHours) {
 
     function renderPrio() {
         $('#tpqaPrioCount').textContent = priority.length || '';
+        $('#tpqaClearAll').style.display = priority.length ? '' : 'none';
         const el = $('#tpqaPrio');
         if (!priority.length) {
             el.innerHTML = '<div class="tpqa-hint">Brak — dodaj nick albo graczy z klanu.</div>';
@@ -357,6 +424,29 @@ export function setupAutoGroup(api, rerender, totalHours) {
             </div>`;
         }).join('');
     }
+    // „wyczyść wszystko” — drugie kliknięcie w ciągu 3 s potwierdza.
+    const clearBtn = $('#tpqaClearAll');
+    let clearTimer = null;
+    clearBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (!priority.length) return;
+        if (!clearBtn.classList.contains('confirm')) {
+            clearBtn.classList.add('confirm');
+            clearBtn.textContent = 'na pewno?';
+            clearTimer = setTimeout(resetClear, 3000);
+            return;
+        }
+        resetClear();
+        priority = [];
+        savePriority();
+        onPriorityChanged();
+    });
+    function resetClear() {
+        clearTimeout(clearTimer);
+        clearBtn.classList.remove('confirm');
+        clearBtn.textContent = 'wyczyść wszystko';
+    }
+
     $('#tpqaPrio').addEventListener('click', e => {
         if (!e.target.closest('.rm')) return;
         e.stopPropagation();
@@ -388,16 +478,13 @@ export function setupAutoGroup(api, rerender, totalHours) {
             el.innerHTML = `<div class="tpqa-hint">${clanMembers.length ? 'Brak takiego nicku w klanie — „Dodaj” doda sam nick.' : 'Nie rozpoznano listy klanu.'}</div>`;
             return;
         }
-        const left = shown.filter(p => !isPriority(p)).length;
-        el.innerHTML = (left ? `<div class="tpqa-item"><span class="nick" style="color: rgba(255,255,255,0.6);">${shown.length === clanMembers.length ? 'Cały klan' : 'Znalezieni'}: ${shown.length}</span><span class="tpqa-act" data-all="1">+ wszyscy</span></div>` : '')
-            + shown.map((p, i) => {
-                const done = isPriority(p);
-                return `<div class="tpqa-item" data-i="${i}">
-                    <span class="nick">${escapeHtml(p.nick)}</span>
-                    <span class="meta${p.online ? ' here' : ''}"${p.online != null ? ` title="${p.online ? 'Online' : 'Offline'}"` : ''}>${escapeHtml(metaText(p))}</span>
-                    <span class="tpqa-act${done ? ' done' : ''}" data-add="1">${done ? '★' : '+'}</span>
-                </div>`;
-            }).join('');
+        el.innerHTML = shown.map((p, i) => {
+            const done = isPriority(p);
+            return `<div class="tpqa-item${done ? ' done' : ''}" data-i="${i}" title="${done ? 'Już wyróżniony' : 'Kliknij, aby wyróżnić'}">
+                <span class="nick">${escapeHtml(p.nick)}</span>
+                <span class="meta${p.online ? ' here' : ''}">${escapeHtml(metaText(p))}</span>
+            </div>`;
+        }).join('');
     }
     async function loadClan() {
         if (clanLoading) return;
@@ -420,13 +507,10 @@ export function setupAutoGroup(api, rerender, totalHours) {
         loadClan();
     });
     $('#tpqaClanList').addEventListener('click', e => {
-        const act = e.target.closest('.tpqa-act');
-        if (!act) return;
+        const item = e.target.closest('.tpqa-item[data-i]');
+        if (!item) return;
         e.stopPropagation();
-        const shown = filteredClan();
-        if (act.dataset.all) shown.forEach(addPriority);
-        else if (act.dataset.add) addPriority(shown[+act.closest('.tpqa-item').dataset.i]);
-        onPriorityChanged();
+        if (addPriority(filteredClan()[+item.dataset.i])) onPriorityChanged();
     });
     nickInput.addEventListener('input', renderClanList);
 
