@@ -5,7 +5,7 @@ import { keyLabel, matchesBinding, captureNextKey, MODIFIER_KEYS } from '../../c
 import { win } from '../../core/env.js';
 import { loadJSON, saveJSON } from '../../core/storage.js';
 import {
-    getClanId, getHeroId, getPartyMembers, isInParty, isPartyLeader, inviteToParty, kickFromParty,
+    getClanId, getHeroId, getPartyMembers, isInParty, isPartyLeader, inviteToParty,
 } from '../../core/game.js';
 import { makeDraggable } from '../../core/drag.js';
 
@@ -16,7 +16,6 @@ const HOTKEY_KEY = 'tpq_auto_hotkey';
 
 // Grupa: bohater + 9.
 const PARTY_SIZE = 10;
-const MAX_INVITED = PARTY_SIZE - 1;
 const CLAN_TIMEOUT = 6000;
 
 // Kolejność jak w oknie grupy gry.
@@ -259,65 +258,56 @@ function fetchClanMembers() {
 // --- wybór graczy ---
 
 /**
- * Wybiera z mapy graczy wg składu: w każdej profesji najpierw wyróżnieni (w ich kolejności), potem nie-AFK
- * z największą liczbą godzin. Miejsce bohatera odejmujemy od jego profesji. → { picked, missing: ['1w', ...] }
+ * Dobiera graczy z mapy do pełnej grupy (10 z bohaterem). Obecni członkowie zostają i liczą się do składu.
+ * 1) brakujące profesje ze składu, 2) wolne miejsca — zawsze z profesji, której w grupie jest najmniej.
+ * W profesji: najpierw wyróżnieni (w ich kolejności), potem nie-AFK, potem najwięcej godzin.
+ * → { picked, missing: ['1w', ...] } — missing to profesje ze składu, których nie było kim uzupełnić.
  */
 function autoPick(players, totalHours) {
-    const need = loadComp();
+    const comp = loadComp();
     const heroProf = win.Engine?.hero?.d?.prof ?? win.hero?.prof ?? null;
-    if (heroProf && need[heroProf] > 0) need[heroProf]--;
+    const myId = getHeroId();
+    const inParty = isInParty();
 
+    // Obecny skład: bohater + członkowie grupy (profesja z silnika, a gdy jej brak — z listy graczy na mapie).
+    const members = inParty ? getPartyMembers().filter(m => m.id !== myId) : [];
+    const have = Object.fromEntries(PROFS.map(p => [p.code, 0]));
+    const count = prof => { if (prof in have) have[prof]++; };
+    count(heroProf);
+    for (const m of members) count(m.prof || players.find(p => p.id === m.id)?.prof);
+
+    const memberIds = new Set(members.map(m => m.id));
     const compare = (a, b) => (prioRank(a) - prioRank(b)) || (a.afk - b.afk) || (totalHours(b) - totalHours(a));
+    const pool = Object.fromEntries(PROFS.map(({ code }) => [code,
+        players.filter(p => p.prof === code && !memberIds.has(p.id)).sort(compare)]));
+
+    let slots = PARTY_SIZE - 1 - members.length;
     const picked = [];
+    const take = code => {
+        picked.push(pool[code].shift());
+        have[code]++;
+        slots--;
+    };
+
+    // 1) Brakujące profesje ze składu.
     const missing = [];
     for (const { code } of PROFS) {
-        const take = players.filter(p => p.prof === code).sort(compare).slice(0, need[code]);
-        picked.push(...take);
-        if (take.length < need[code]) missing.push(`${need[code] - take.length}${code}`);
+        let need = Math.max(0, comp[code] - have[code]);
+        while (need > 0 && slots > 0 && pool[code].length) {
+            take(code);
+            need--;
+        }
+        if (need > 0) missing.push(`${need}${code}`);
     }
-    return { picked: picked.slice(0, MAX_INVITED), missing };
-}
 
-/**
- * Lider: zaprasza wybranych, a wyrzuca tylko tylu członków spoza wyboru, ilu trzeba, żeby zrobić im miejsce —
- * każdy wyrzucony ma kogoś na swoje miejsce. Najpierw lecą: niewyróżnieni, spoza mapy, AFK, tej samej profesji
- * co zapraszani, z najmniejszą liczbą godzin. Zapraszamy dopiero, gdy wyrzuceni znikną z grupy. → { invited, kicked }
- */
-function applyAsLeader(picked, players, totalHours) {
-    const myId = getHeroId();
-    const members = getPartyMembers().filter(m => m.id !== myId);
-    const memberIds = new Set(members.map(m => m.id));
-    const pickedIds = new Set(picked.map(p => p.id));
-    const toInvite = picked.filter(p => !memberIds.has(p.id));
-    const free = MAX_INVITED - members.length;
-    const needKick = Math.max(0, toInvite.length - free);
-
-    const inviteProfs = new Set(toInvite.map(p => p.prof));
-    const onMap = id => players.find(p => p.id === id);
-    const kickOrder = m => {
-        const p = onMap(m.id);
-        const prof = p?.prof ?? m.prof;
-        return [isPriority(m) ? 1 : 0, p ? 1 : 0, p?.afk ? 0 : 1, inviteProfs.has(prof) ? 0 : 1, p ? totalHours(p) : 0];
-    };
-    const byKickOrder = (a, b) => {
-        const ka = kickOrder(a);
-        const kb = kickOrder(b);
-        for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
-        return 0;
-    };
-    const toKick = members.filter(m => !pickedIds.has(m.id)).sort(byKickOrder).slice(0, needKick);
-
-    toKick.forEach(m => kickFromParty(m.id));
-    const kickIds = new Set(toKick.map(m => m.id));
-    const started = Date.now();
-    const inviteWhenRoom = () => {
-        const stillIn = getPartyMembers().some(m => kickIds.has(m.id));
-        if (stillIn && Date.now() - started < 3000) return setTimeout(inviteWhenRoom, 150);
-        toInvite.forEach(p => inviteToParty(p.id));
-    };
-    if (toKick.length) setTimeout(inviteWhenRoom, 150);
-    else inviteWhenRoom();
-    return { invited: toInvite.length, kicked: toKick.length };
+    // 2) Reszta miejsc: profesja, której jest najmniej (remis — lepszy kandydat, potem kolejność z okna grupy).
+    while (slots > 0) {
+        const options = PROFS.map(p => p.code).filter(code => pool[code].length);
+        if (!options.length) break;
+        options.sort((a, b) => (have[a] - have[b]) || compare(pool[a][0], pool[b][0]));
+        take(options[0]);
+    }
+    return { picked, missing };
 }
 
 /**
@@ -331,7 +321,7 @@ export function setupAutoGroup(api, rerender, totalHours) {
     // --- przyciski w głównym oknie ---
     const btns = panel.querySelector('.pqi-btns');
     btns.insertAdjacentHTML('beforeend',
-        '<div class="button green small pqi-btn tpq-auto-btn" id="tpqAutoBtn" title="Wybierz graczy wg składu (wyróżnieni, potem godziny) i zrób grupę teraz"><div class="background"></div><div class="label">Auto grupa</div></div>');
+        '<div class="button green small pqi-btn tpq-auto-btn" id="tpqAutoBtn" title="Doproś graczy do 10: najpierw brakujące profesje ze składu, potem tych, których jest najmniej (wyróżnieni, potem godziny). Nikogo nie wyrzuca."><div class="background"></div><div class="label">Auto grupa</div></div>');
     btns.insertAdjacentHTML('afterend', '<div class="tpq-auto-msg" id="tpqAutoMsg"></div>');
     panel.insertAdjacentHTML('beforeend', '<div class="tpq-auto-cfg" id="tpqAutoCfgBtn" title="Auto grupa — skład, wyróżnieni gracze, klawisz">⚙\uFE0E</div>');
     const msgEl = panel.querySelector('#tpqAutoMsg');
@@ -342,23 +332,19 @@ export function setupAutoGroup(api, rerender, totalHours) {
         msgTimer = setTimeout(() => { msgEl.textContent = ''; }, 8000);
     };
 
+    // Grupy nie rozwiązujemy i nikogo nie wyrzucamy — tylko dopraszamy brakujących do 10.
     function runAuto() {
-        const total = Object.values(loadComp()).reduce((a, b) => a + b, 0);
-        if (!total) {
-            showMsg('Ustaw skład w ⚙');
-            openCfg();
-            return;
-        }
+        if (isInParty() && !isPartyLeader()) return showMsg('Tylko lider może zapraszać');
         const { picked, missing } = autoPick(api.getPlayers(), totalHours);
-        if (!picked.length) return showMsg(`Nikogo pasującego na mapie${missing.length ? ` (brakuje: ${missing.join(' ')})` : ''}`);
-        api.setSelected(picked);
         const missingText = missing.length ? ` · brakuje: ${missing.join(' ')}` : '';
-        if (isInParty() && isPartyLeader()) {
-            const { invited, kicked } = applyAsLeader(picked, api.getPlayers(), totalHours);
-            return showMsg(invited ? `Zapraszam ${invited}${kicked ? ` · wyrzucam ${kicked}` : ''}${missingText}` : `Skład bez zmian${missingText}`);
+        if (!picked.length) {
+            const full = getPartyMembers().length >= PARTY_SIZE;
+            return showMsg(full ? 'Grupa pełna' : `Nikogo pasującego na mapie${missingText}`);
         }
-        // Bez grupy (albo nie jesteśmy liderem — wtedy opuszczamy ją i zapraszamy od nowa).
-        api.createParty();
+        // Zaznaczenie: obecni członkowie z mapy + zaproszeni (żeby było widać skład).
+        const players = api.getPlayers();
+        api.setSelected([...players.filter(p => p.inParty), ...picked]);
+        picked.forEach(p => inviteToParty(p.id));
         showMsg(`Zapraszam ${picked.length}${missingText}`);
     }
     panel.querySelector('#tpqAutoBtn').addEventListener('click', e => {
