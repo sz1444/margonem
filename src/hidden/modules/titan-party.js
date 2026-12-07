@@ -229,8 +229,6 @@ export default createQuickParty({
         menuItems: p => (AUTO_GROUP ? priorityMenuItems(p) : []),
         // Wyróżniony gracz: gwiazdka i nigdy nie wyszarzony za mało godzin.
         rowClass: p => (AUTO_GROUP && isPriority(p) ? 'tpq-prio' : hoursByAccount && !isRegular(p) ? 'tpq-low' : ''),
-        // Wyróżnieni są na liście także spoza klanu / sojuszu / przyjaciół.
-        includePlayer: p => AUTO_GROUP && isPriority(p),
         // Wyróżnieni na górze (w ich kolejności), potem najwięcej godzin (ten + poprzedni miesiąc).
         comparePlayers: (a, b) => (AUTO_GROUP ? prioRank(a) - prioRank(b) : 0) || totalHours(b) - totalHours(a),
     },
