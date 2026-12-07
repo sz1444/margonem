@@ -7,8 +7,8 @@ import { getMapName } from '../../core/game.js';
 import { BASE_URL, getSession } from '../auth.js';
 import { setupAutoGroup, isPriority, prioRank, priorityMenuItems } from './titan-auto-group.js';
 
-// Auto grupa (skład wg profesji + wyróżnieni gracze) — na razie tylko w wersji dev.
-const AUTO_GROUP = __HIDDEN_DEV__;
+// Auto grupa (skład wg profesji + wyróżnieni gracze).
+const AUTO_GROUP = true;
 
 // Serwer trzyma odpowiedź godzinę (api/hidden/titan-hour.js) — częściej nie ma sensu pytać.
 const REFRESH_INTERVAL = 60 * 60 * 1000;
