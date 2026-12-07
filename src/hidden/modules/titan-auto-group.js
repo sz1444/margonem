@@ -341,9 +341,7 @@ export function setupAutoGroup(api, rerender, totalHours) {
             const full = getPartyMembers().length >= PARTY_SIZE;
             return showMsg(full ? 'Grupa pełna' : `Nikogo pasującego na mapie${missingText}`);
         }
-        // Zaznaczenie: obecni członkowie z mapy + zaproszeni (żeby było widać skład).
-        const players = api.getPlayers();
-        api.setSelected([...players.filter(p => p.inParty), ...picked]);
+        // Zaznaczenia na liście nie ruszamy — zostaje takie, jak ustawił gracz.
         picked.forEach(p => inviteToParty(p.id));
         showMsg(`Zapraszam ${picked.length}${missingText}`);
     }
