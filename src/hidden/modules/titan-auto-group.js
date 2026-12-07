@@ -121,7 +121,6 @@ const PANEL_HTML = `
         <div class="tpqa-line">
             <input id="tpqaNick" placeholder="Nick — szukaj w klanie" autocomplete="off">
             <div class="button green small" id="tpqaAdd" title="Dodaj wpisany nick (także spoza klanu)"><div class="background"></div><div class="label">Dodaj</div></div>
-            <div class="button green small" id="tpqaClanBtn" title="Pobierz z gry listę członków klanu"><div class="background"></div><div class="label">Klan</div></div>
         </div>
         <div class="tpqa-list" id="tpqaClanList"></div>
         <div class="tpqa-title"><span>Wyróżnieni (priorytet)</span><span><span id="tpqaPrioCount"></span><span class="tpqa-clear" id="tpqaClearAll" title="Usuń wszystkich wyróżnionych">wyczyść wszystko</span></span></div>
@@ -381,7 +380,7 @@ export function setupAutoGroup(api, rerender, totalHours) {
         cfg.style.display = 'block';
         renderComp();
         renderPrio();
-        // Lista klanu raz na otwarcie strony; potem odświeżenie przyciskiem „Klan”.
+        // Lista klanu pobiera się sama przy otwarciu okna (raz; po błędzie — przy kolejnym otwarciu).
         if (!clanMembers) loadClan();
     }
     panel.querySelector('#tpqAutoCfgBtn').addEventListener('click', e => {
@@ -563,10 +562,6 @@ export function setupAutoGroup(api, rerender, totalHours) {
         clanLoading = false;
         renderClanList();
     }
-    $('#tpqaClanBtn').addEventListener('click', e => {
-        e.stopPropagation();
-        loadClan();
-    });
     $('#tpqaClanList').addEventListener('click', e => {
         const item = e.target.closest('.tpqa-item[data-i]');
         if (!item) return;
