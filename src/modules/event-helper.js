@@ -21,6 +21,8 @@ const TAB_KEY = 'mapSync_currentTab';
 const ALERT_KEY = 'mapsync-userKey';
 const RADAR_TTL = 3 * 60 * 1000;
 const RADAR_RESEND = 30 * 1000;
+const RADAR_MIN_INTERVAL = 5 * 1000;   // tłoczne mapy (DA): nie częściej niż co 5 s
+const RADAR_MAX_PLAYERS = 40;          // serwer zrywa połączenie przy wiadomości > 5 KB
 const RADAR_ENEMY_COLOR = '#ef4444';
 
 /** Relacja „wróg” / „wróg klanu” (nowy interfejs: SocietyData.RELATION, stary: tekst). */
@@ -333,16 +335,20 @@ export default {
 
         // --- radar: kto (poza graczami z dodatkiem) stoi na mapie ---
 
-        /** Wysyła listę graczy z mapy, na której stoimy: przy zmianie, inaczej co 30 s. */
+        /** Wysyła listę graczy z mapy, na której stoimy: przy zmianie (max co 5 s), inaczej co 30 s. Wrogowie pierwsi, max 40. */
         function reportRadar() {
             if (!currentRowId) {
                 lastRadarSig = '';
                 return;
             }
-            const players = getMapPlayers().map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof, enemy: isEnemyRelation(p.relation) }));
+            const players = getMapPlayers()
+                .map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof, enemy: isEnemyRelation(p.relation) }))
+                .sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0))
+                .slice(0, RADAR_MAX_PLAYERS);
             const sig = currentRowId + '|' + players.map(p => p.nick + (p.enemy ? '!' : '')).sort().join(',');
             const now = Date.now();
             if (sig === lastRadarSig && now - lastRadarSent < RADAR_RESEND) return;
+            if (sig !== lastRadarSig && now - lastRadarSent < RADAR_MIN_INTERVAL && sig.startsWith(currentRowId + '|') && lastRadarSig.startsWith(currentRowId + '|')) return;
             lastRadarSig = sig;
             lastRadarSent = now;
             sendJSON(socket, { type: 'radar', map: currentRowId, players });
