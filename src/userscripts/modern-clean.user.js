@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.1
+// @version      7.2
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -116,6 +116,9 @@ html[data-mcl="1"] {
     --g-blur-thin: blur(28px) saturate(170%) brightness(.9);
     --g-glare: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 38%, rgba(255, 255, 255, 0) 60%);
     --g-glass-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .13);
+    /* Karta w kolumnie: szkło i ramka jak w oknach (jasna krawędź, ciemny pierścień, cień). */
+    --g-card-bg: var(--g-glare), var(--g-glass-strong);
+    --g-card-edge: inset 0 0 0 1px var(--g-edge-strong), var(--g-ring), var(--g-drop);
     --g-noise: ${NOISE};
     /* Odblask górnej krawędzi w kolorze akcentu. */
     --g-glint: linear-gradient(90deg, rgba(255, 255, 255, .08), color-mix(in srgb, var(--g-accent) 45%, rgba(255, 255, 255, .55)) 50%, rgba(255, 255, 255, .08));
@@ -232,10 +235,23 @@ ${P} .classic-interface .right-column.main-column .character_wrapper::before {
     width: 238px;
     height: 114px;
     border-radius: var(--g-r);
-    background: var(--g-fill);
-    box-shadow: 0 0 0 1px var(--g-hairline), var(--g-drop);
+    background: var(--g-card-bg);
+    box-shadow: var(--g-card-edge);
     pointer-events: none;
     z-index: 1;
+}
+/* Karty statystyk i torby: to samo szkło z ramką co karta HUD-u. */
+${P} .main-column :is(.stats-wrapper, .inventory-grid-bg) {
+    background: var(--g-card-bg) !important;
+    border-color: transparent !important;
+    border-radius: var(--g-r) !important;
+    box-shadow: var(--g-card-edge) !important;
+    outline: none !important;
+}
+${P} .main-column .inventory-grid-bg .interface-element-item-slot-grid-stretch {
+    background:
+        linear-gradient(90deg, transparent 32px, var(--g-hairline) 32px) 0 0 / 33px 33px,
+        linear-gradient(transparent 32px, var(--g-hairline) 32px) 0 0 / 33px 33px !important;
 }
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-name-light-mode, .location-wrapper-light-mode,
     .world-wrapper-light-mode, .location-cords-light-mode, .progress-bars-light-mode, .stats-light-mode) {
@@ -248,12 +264,13 @@ ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-n
     box-shadow: none !important;
     outline: none !important;
 }
-/* Wgłębienie: ciemniejsze pole bez obwódki. */
+/* Pola w karcie: bez osobnego koloru tła, tylko cienka ramka. */
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-light-mode, .location-cords-light-mode,
     .stats-light-mode .stats-list li) {
     height: 20px;
     border-radius: var(--g-r-xs);
-    background: rgba(0, 0, 0, .25) !important;
+    background: transparent !important;
+    box-shadow: inset 0 0 0 1px var(--g-edge) !important;
 }
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-border, .world-wrapper-border, .stats-border) {
     background: none !important;
@@ -264,7 +281,7 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name { display: flex; overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-weight: 500; }
-${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: 8px; background: rgba(48, 209, 88, .14) !important; }
+${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: 8px; background: transparent !important; box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45) !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Rząd 2: paski HP i doświadczenia. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
