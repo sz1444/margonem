@@ -203,13 +203,13 @@
             font-weight: 700;
             padding: 3px 6px;
             border-radius: 999px;
-            color: #f97316;
-            background-color: rgba(249, 115, 22, 0.12);
+            background-color: var(--dc-chip-bg);
             cursor: help;
             white-space: nowrap;
         }
         .dc-radar:empty { display: none; }
-        .dc-radar.enemy { color: #ef4444; background-color: rgba(239, 68, 68, 0.15); }
+        .dc-radar .friends { color: var(--dc-green); }
+        .dc-radar .enemies { color: #ef4444; margin-left: 4px; }
 
         .group-separator {
             height: 1px;
@@ -462,25 +462,23 @@
                 cell.className = val ? "dc-chip active" : "dc-chip";
             }
         }
-        /** Gracze z radaru bez dodatku (nie zajmują żadnego slotu). */
-        function strangersOn(rowId) {
+        /** Wszyscy gracze z radaru na mapie, wrogowie pierwsi. */
+        function playersOn(rowId) {
             const entry = radarData[rowId];
             if (!entry || Date.now() - entry.ts > RADAR_TTL) return [];
-            const helpers = new Set(Object.values(cachedData).map(c => c?.val).filter(Boolean));
-            return entry.players
-                .filter(p => p.enemy || !helpers.has(p.nick))
-                .sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
+            return [...entry.players].sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
         }
         function updateRadarInUI(rowId) {
             const el = document.getElementById(`radar-${rowId}`);
             if (!el) return;
-            const strangers = strangersOn(rowId);
-            const enemies = strangers.filter(p => p.enemy).length;
-            el.textContent = enemies ? `⚔ ${enemies}` + (strangers.length > enemies ? ` 👁 ${strangers.length - enemies}` : '')
-                : strangers.length ? `👁 ${strangers.length}` : '';
-            el.classList.toggle('enemy', enemies > 0);
-            el.title = strangers.length
-                ? `Obcy na mapie (${strangers.length}):\n` + strangers.map(p => `${p.enemy ? '⚔ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
+            const players = playersOn(rowId);
+            const enemies = players.filter(p => p.enemy).length;
+            const friends = players.length - enemies;
+            el.innerHTML = players.length
+                ? (friends ? `<span class="friends">${friends}</span>` : '') + (enemies ? `<span class="enemies">${enemies}</span>` : '')
+                : '';
+            el.title = players.length
+                ? `Na mapie (${players.length}):\n` + players.map(p => `${p.enemy ? '⚔ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
                 : '';
         }
         function updateTimers() {

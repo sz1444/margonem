@@ -32,8 +32,6 @@ function isEnemyRelation(relation) {
     return enemyIds.includes(relation) || relation === 'en' || relation === 'cl-en';
 }
 
-const ICON_ONE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="#22c55e" style="filter: drop-shadow(0 0 3px rgba(34,197,94,0.6)); vertical-align:middle;" title="1 osoba"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
-const ICON_TWO = '<svg width="14" height="12" viewBox="0 0 24 24" fill="#22c55e" style="filter: drop-shadow(0 0 3px rgba(34,197,94,0.6)); vertical-align:middle;" title="2 osoby"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
 
 const CSS = `
     #mapSyncContainer .content {
@@ -59,9 +57,10 @@ const CSS = `
     #mapSyncListContainer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
     .map-row { display: flex; justify-content: space-between; align-items: center; padding: 0px 2px; margin-bottom: 3px; border-radius: 3px; font-size: 11px; cursor: help; }
     .m-name-container { display: flex; align-items: center; flex-grow: 1; overflow: hidden; padding-right: 6px; pointer-events: none; }
-    .m-occ { width: 16px; display: inline-block; text-align: center; font-size: 10px; margin-right: 4px; }
+    .m-occ { min-width: 16px; display: inline-flex; gap: 3px; justify-content: center; font-size: 10px; font-weight: bold; margin-right: 4px; white-space: nowrap; }
+    .m-occ .m-friends { color: #22c55e; }
+    .m-occ .m-enemies { color: #ef4444; }
     .m-name { color: #eaeaea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
-    .m-radar { font-size: 10px; font-weight: bold; color: #f97316; margin-right: 6px; white-space: nowrap; }
     .m-timer { font-family: monospace; font-size: 10px; font-weight: bold; min-width: 32px; text-align: right; }
     .nav-btn { background: transparent; border: 0; color: #8b8b8b; transition: all 0.2s ease; }
     .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
@@ -341,8 +340,10 @@ export default {
                 lastRadarSig = '';
                 return;
             }
-            const players = getMapPlayers()
-                .map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof, enemy: isEnemyRelation(p.relation) }))
+            const me = win.Engine?.hero?.d ?? win.hero ?? {};
+            const players = [{ nick: getHeroName(''), lvl: me.lvl, prof: me.prof, enemy: false }]
+                .concat(getMapPlayers().map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof, enemy: isEnemyRelation(p.relation) })))
+                .filter(p => p.nick)
                 .sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0))
                 .slice(0, RADAR_MAX_PLAYERS);
             const sig = currentRowId + '|' + players.map(p => p.nick + (p.enemy ? '!' : '')).sort().join(',');
@@ -354,26 +355,25 @@ export default {
             sendJSON(socket, { type: 'radar', map: currentRowId, players });
         }
 
-        /** Gracze z radaru, którzy nie korzystają z dodatku (nie zajmują żadnego slotu); wróg zawsze, wrogowie pierwsi. */
-        function strangersOn(rowId) {
+        /** Wszyscy gracze z radaru na mapie (null = brak świeżego radaru), wrogowie pierwsi. */
+        function playersOn(rowId) {
             const entry = radarData[rowId];
-            if (!entry || Date.now() - entry.ts > RADAR_TTL) return [];
-            const helpers = new Set(Object.values(cachedData).map(c => c?.val).filter(Boolean));
-            helpers.add(getHeroName(''));
-            return entry.players
-                .filter(p => p.enemy || !helpers.has(p.nick))
-                .sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
+            if (!entry || Date.now() - entry.ts > RADAR_TTL) return null;
+            return [...entry.players].sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
         }
 
-        function radarTooltip(rowId) {
-            const strangers = strangersOn(rowId);
-            if (!strangers.length) return '';
-            const ago = Math.floor((Date.now() - radarData[rowId].ts) / 1000);
-            const rows = strangers.map(p => ({
+        function rowTooltip(row) {
+            const players = playersOn(row.dataset.rowId);
+            if (!players) {
+                const occupants = rowCells(row).filter(d => d.val).map(d => ({ left: escapeHtml(d.val) }));
+                return tooltipList(occupants, 'Brak graczy na mapie');
+            }
+            const ago = Math.floor((Date.now() - radarData[row.dataset.rowId].ts) / 1000);
+            const rows = players.map(p => ({
                 left: p.enemy ? `<span style="color: ${RADAR_ENEMY_COLOR};">⚔ ${escapeHtml(p.nick)}</span>` : escapeHtml(p.nick),
                 right: `${p.lvl || ''}${escapeHtml(p.prof)}`,
             }));
-            return `<div style="color: #f97316; font-size: 10px; margin: 4px 0 2px; padding: 0 2px;">Obcy na mapie (${strangers.length}) · ${formatElapsed(ago)} temu</div>${tooltipList(rows, '')}`;
+            return `<div style="color: #8b8b8b; font-size: 10px; margin-bottom: 2px; padding: 0 2px;">Na mapie (${players.length}) · ${formatElapsed(ago)} temu</div>${tooltipList(rows, 'Brak graczy na mapie')}`;
         }
 
         // --- render ---
@@ -458,7 +458,6 @@ export default {
                         <span class="m-occ" id="occ_${rowId}"></span>
                         <span class="m-name" style="color: ${mapColor}">${mapName}</span>
                     </div>
-                    <span class="m-radar"></span>
                     <span class="m-timer" id="timer_${rowId}">--:--</span>
                 `;
 
@@ -468,8 +467,7 @@ export default {
                     sendGlobalAlert(`Nikogo nie ma na <b style="color:#ef4444">${mapName}</b>`);
                 };
                 row.onmouseenter = () => {
-                    const occupants = rowCells(row).filter(d => d.val).map(d => ({ left: d.val }));
-                    showTooltip(row, `<div>${tooltipList(occupants, 'Brak graczy na mapie')}${radarTooltip(rowId)}</div>`);
+                    showTooltip(row, `<div>${rowTooltip(row)}</div>`);
                 };
                 row.onmouseleave = hideTooltip;
 
@@ -488,13 +486,13 @@ export default {
                 const occupants = cells.filter(d => d.val).length;
                 row.setAttribute('data-last-ts', lastTs);
 
-                row.querySelector('.m-occ').innerHTML = occupants >= 2 ? ICON_TWO : occupants === 1 ? ICON_ONE : '';
-                const strangers = strangersOn(row.dataset.rowId);
-                const enemies = strangers.filter(p => p.enemy).length;
-                const radarEl = row.querySelector('.m-radar');
-                radarEl.textContent = enemies ? `⚔ ${enemies}` + (strangers.length > enemies ? ` 👁 ${strangers.length - enemies}` : '')
-                    : strangers.length ? `👁 ${strangers.length}` : '';
-                radarEl.style.color = enemies ? RADAR_ENEMY_COLOR : '';
+                // Zielona: gracze (bez wrogów), czerwona: wrogowie. Bez radaru - zajęte sloty.
+                const players = playersOn(row.dataset.rowId);
+                const enemies = players ? players.filter(p => p.enemy).length : 0;
+                const friends = players ? players.length - enemies : occupants;
+                row.querySelector('.m-occ').innerHTML =
+                    (friends ? `<span class="m-friends" title="Gracze">${friends}</span>` : '') +
+                    (enemies ? `<span class="m-enemies" title="Wrogowie">${enemies}</span>` : '');
 
                 const timerSpan = row.querySelector('.m-timer');
                 let diff = -1;
