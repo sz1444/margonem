@@ -20,7 +20,7 @@ const OPACITY_KEY = 'mapSyncOpacityLvl';
 const TAB_KEY = 'mapSync_currentTab';
 const ALERT_KEY = 'mapsync-userKey';
 const RADAR_TTL = 3 * 60 * 1000;
-const RADAR_RESEND = 30 * 1000;
+const RADAR_RESEND = 15 * 1000;     // serwer trzyma raport 30 s
 const RADAR_MIN_INTERVAL = 5 * 1000;   // tłoczne mapy (DA): nie częściej niż co 5 s
 const RADAR_MAX_PLAYERS = 40;          // serwer zrywa połączenie przy wiadomości > 5 KB
 const RADAR_ENEMY_COLOR = '#ef4444';
@@ -266,6 +266,8 @@ export default {
 
             socket.onopen = () => {
                 document.getElementById('mapSyncLoginOverlay')?.remove();
+                lastRadarSig = '';          // nowe połączenie = serwer nie ma naszego raportu, wysyłamy od razu
+                lastRadarSent = 0;
                 if (loopsStarted) return;
                 loopsStarted = true;
                 setInterval(autoMapCheck, 1000);
@@ -342,7 +344,10 @@ export default {
 
         // --- radar: kto (poza graczami z dodatkiem) stoi na mapie ---
 
-        /** Wysyła listę graczy z mapy, na której stoimy: przy zmianie (max co 5 s), inaczej co 30 s. Wrogowie pierwsi, max 40. */
+        /**
+         * Wysyła listę graczy, których widzimy na mapie: przy zmianie (max co 5 s), inaczej co 15 s. Wrogowie pierwsi, max 40.
+         * Serwer sumuje raporty wszystkich graczy z mapy (każdy widzi inny kawałek przez mgłę wojny).
+         */
         function reportRadar() {
             if (!currentRowId) {
                 lastRadarSig = '';
