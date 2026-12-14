@@ -125,11 +125,18 @@ const USERSCRIPTS = [
 ];
 
 // CSS w szablonie `const CSS = \`...\``: bez komentarzy i zbędnych białych znaków (esbuild nie zmienia treści napisów).
-const squeezeCss = (src) => src.replace(/(const CSS = `)([\s\S]*?)(`;)/, (_, a, css, b) => a + css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\s+/g, ' ')
-    .replace(/\s*([{};,>])\s*/g, '$1')
-    .trim() + b);
+// Wstawki ${...} chronimy przed ściskaniem: spacja po nich to kombinator potomka (np. `${P} .okno`).
+const squeezeCss = (src) => src.replace(/(const CSS = `)([\s\S]*?)(`;)/, (_, a, css, b) => {
+    const slots = [];
+    const out = css
+        .replace(/\$\{[^}]*\}/g, (m) => `\u0000${slots.push(m) - 1}\u0000`)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*([{};,>])\s*/g, '$1')
+        .trim()
+        .replace(/\u0000(\d+)\u0000/g, (_, i) => slots[i]);
+    return a + out + b;
+});
 
 async function buildUserscript({ entry, out, minify }) {
     const source = await readFile(path.join(root, entry), 'utf8');
