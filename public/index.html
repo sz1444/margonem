@@ -479,7 +479,7 @@
                 ? (friends ? `<span class="friends">${friends}</span>` : '') + (enemies ? `<span class="enemies">${enemies}</span>` : '')
                 : '';
             el.title = players.length
-                ? `Na mapie (${players.length}):\n` + players.map(p => `${p.enemy ? '⚔ ' : p.friend ? '✓ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
+                ? `Na mapie (${players.length}):\n` + players.map(p => `${p.friend && !p.enemy ? '✓ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
                 : '';
         }
         function updateTimers() {

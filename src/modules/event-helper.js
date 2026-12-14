@@ -384,7 +384,7 @@ export default {
             }
             const ago = Math.floor((Date.now() - radarData[row.dataset.rowId].ts) / 1000);
             const rows = players.map(p => ({
-                left: p.enemy ? `<span style="color: ${RADAR_ENEMY_COLOR};">⚔ ${escapeHtml(p.nick)}</span>`
+                left: p.enemy ? `<span style="color: ${RADAR_ENEMY_COLOR};">${escapeHtml(p.nick)}</span>`
                     : p.friend ? `<span style="color: #22c55e;">${escapeHtml(p.nick)}</span>`
                     : `<span style="opacity: 0.6;">${escapeHtml(p.nick)}</span>`,
                 right: `${p.lvl || ''}${escapeHtml(p.prof)}`,
