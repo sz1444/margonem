@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      6.6
+// @version      6.8
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -67,16 +67,12 @@
     const BA = 'html[data-mcl="1"][data-mcl-bottom="auto"] body.ni';
     const SLIDERS_ICON = svg("<path d='M2 4.5h10M2 9.5h10' stroke='white' stroke-opacity='.8' stroke-width='1.4' stroke-linecap='round'/><circle cx='5' cy='4.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/><circle cx='9' cy='9.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/>", 14);
     const SEARCH_ICON = svg("<circle cx='10.5' cy='10.5' r='6' fill='none' stroke='white' stroke-opacity='.55' stroke-width='2'/><path d='M15 15l5 5' stroke='white' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/>");
-    // Ikony złota i smoczych łez są częścią grafiki HUD-u gry (buttony.png), którą zastępujemy szkłem,
-    // więc wycinamy je z tej samej grafiki: tło HUD-u zaczyna się w -87px -109px, a pola ikon leżą w nim na (48, 39) i (170, 39).
-    const HUD_SPRITE = 'url("/img/gui/buttony.png")';
     // Ziarno materiału: szkło w iOS nie jest idealnie gładkie, delikatny szum odróżnia je od płaskiego koloru.
     const NOISE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .03 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 160px 160px`;
 
     const CSS = `
 html[data-mcl="1"] {
     /* Rama interfejsu (kolumny i belki) to jeden pełny, chłodny grafit; szkło tylko na elementach nad mapą. */
-    --g-bg: #0e0f12;
     --g-chrome: #16171b;
     --g-chrome-2: #1d1e23;
     /* Szkło jak w iOS: ciemne, mocno rozmyte; mapa prześwituje tylko lekko jako ciemna, rozmyta plama. */
@@ -91,7 +87,6 @@ html[data-mcl="1"] {
     --g-edge: rgba(255, 255, 255, .15);
     --g-edge-strong: rgba(255, 255, 255, .24);
     --g-hairline: rgba(255, 255, 255, .10);
-    --g-highlight: inset 0 1px 0 rgba(255, 255, 255, .06);
     --g-text: #f2f2f5;
     --g-muted: #b4b5bc;
     --g-faint: #7c7d85;
@@ -110,7 +105,6 @@ html[data-mcl="1"] {
     --g-shadow: 0 16px 40px rgba(0, 0, 0, .5), 0 4px 12px rgba(0, 0, 0, .4), 0 1px 3px rgba(0, 0, 0, .5);
     /* Ramka okien nad mapą: jasna krawędź w środku i ciemny pierścień na zewnątrz, widoczna na jasnej i ciemnej mapie. */
     --g-ring: 0 0 0 1px rgba(0, 0, 0, .6);
-    --g-frame: inset 0 0 0 1px var(--g-edge-strong), var(--g-ring);
     /* Głębia: światło pada z góry. Wypukłe elementy mają jaśniejszą górę i cień pod spodem, wklęsłe cień w środku. */
     --g-raise: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015) 55%, rgba(0, 0, 0, .12));
     --g-bevel: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 -1px 0 rgba(0, 0, 0, .35);
@@ -221,9 +215,9 @@ ${P} .btn-min {
 ${P} .btn-min:not(.disabled):hover { background: var(--g-accent) !important; color: #fff !important; }
 
 /* ================= HUD w prawej kolumnie ================= */
-/* Nad ekwipunkiem, w kafelkach:  [nick][świat] / [postać][HP, doświadczenie] / ● [mapa][współrzędne] / [złoto][smocze łzy][ping].
+/* Nad ekwipunkiem, w kafelkach:  [nick][świat] / [HP, doświadczenie] / ● [mapa][współrzędne] / [złoto][smocze łzy].
    Gra ma te elementy w prawej kolumnie także w układzie klasycznym (aktualizuje je), tylko ukryte; pokazujemy je
-   i przesuwamy resztę kolumny o wysokość karty (120 px). Postać i ping dokłada skrypt (.mcl-avatar, .mcl-ping). Środkowy HUD gry
+   i przesuwamy resztę kolumny o wysokość karty (120 px). Środkowy HUD gry
    chowamy (pojemnik zostaje dla dodatków). */
 ${P} .layer.interface-layer .positioner.top .hud-container { background: none !important; box-shadow: none !important; }
 ${P} .layer.interface-layer .positioner.top .hud-container > :is(.btn-min, .map_ball, .hero-data, .map-data, .world-name, .gold-tip, .credits-tip,
@@ -244,7 +238,7 @@ ${P} .classic-interface .right-column.main-column .character_wrapper::before {
     z-index: 1;
 }
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-name-light-mode, .location-wrapper-light-mode,
-    .world-wrapper-light-mode, .location-cords-light-mode, .progress-bars-light-mode, .stats-light-mode, .mcl-avatar, .mcl-ping) {
+    .world-wrapper-light-mode, .location-cords-light-mode, .progress-bars-light-mode, .stats-light-mode) {
     display: block;
     position: absolute;
     box-sizing: border-box;
@@ -256,7 +250,7 @@ ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-n
 }
 /* Wgłębienie: ciemniejsze pole bez obwódki. */
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-light-mode, .location-cords-light-mode,
-    .mcl-avatar, .mcl-ping, .stats-light-mode .stats-list li) {
+    .stats-light-mode .stats-list li) {
     height: 20px;
     border-radius: var(--g-r-xs);
     background: rgba(0, 0, 0, .25) !important;
@@ -272,10 +266,8 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-weight: 500; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: 8px; background: rgba(48, 209, 88, .14) !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Rząd 2: postać i paski HP / doświadczenia tej samej wysokości co postać. */
-${P} .classic-interface .right-column.main-column .character_wrapper .mcl-avatar { top: 32px; width: 30px; height: 30px !important; overflow: hidden; }
-${P} .classic-interface .right-column.main-column .character_wrapper .mcl-avatar span { position: absolute; left: 50%; top: 50%; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; left: 53px; width: 190px; height: 30px; display: flex; flex-direction: column; gap: 4px; }
+/* Rząd 2: paski HP i doświadczenia. */
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; gap: 4px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { position: relative; top: 0; left: 0; width: 100%; height: 13px; margin: 0; border-radius: 7px; background: rgba(0, 0, 0, .3); overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { height: 100%; border: 0 !important; border-radius: 7px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner { background: linear-gradient(90deg, #a3211b, #e5484d) !important; }
@@ -293,14 +285,12 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .location-w
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .location-name { position: absolute; top: 0; left: 20px; right: 8px; width: auto; color: var(--g-text); font-size: 11px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode { top: 68px; left: 191px; right: auto; width: 52px; padding: 3px 6px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode canvas { display: block; opacity: .75; }
-/* Rząd 4: złoto, smocze łzy (z listy statystyk trybu lekkiego; reszta listy schowana) i ping. */
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode { top: 92px; width: 170px; height: 20px; }
+/* Rząd 4: złoto i smocze łzy (z listy statystyk trybu lekkiego; reszta listy schowana). */
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode { top: 92px; width: 226px; height: 20px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li.gold-currency { flex: 0 0 96px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode :is(.stats-button, .stats-list-line, .stats-list li:not(.gold-currency, .sl-currency)) { display: none !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list { position: static; display: flex; gap: 4px; width: 100%; margin: 0; padding: 0; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li { flex: 1; margin: 0 !important; padding: 0 6px !important; display: flex; align-items: center; justify-content: center; }
-${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping { top: 92px; left: 191px; width: 52px; display: flex !important; align-items: center; justify-content: center; gap: 5px; color: var(--g-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g-ping, #63646c); box-shadow: 0 0 6px var(--g-ping, transparent); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .cost-component .amount { color: #f5c542; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Reszta kolumny niżej o wysokość karty. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .equipment-wrapper { top: 136px; }
@@ -309,8 +299,6 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .builds-int
 ${P} .classic-interface .right-column.main-column .character_wrapper .pvp-btn { top: 242px; }
 ${P} .classic-interface .right-column.main-column .inventory_wrapper { top: 320px; }
 ${P} .classic-interface .right-column.main-column .inner-wrapper .bottom-wrapper { top: 526px; }
-/* Postać i ping pokazujemy tylko z motywem. */
-:is(.mcl-avatar, .mcl-ping) { display: none; }
 
 /* ================= panel ustawień ================= */
 /* Przycisk ustawień: w karcie HUD-u obok nicku (zapasowo jako druga zakładka pod górną belką). */
@@ -393,8 +381,6 @@ ${P} .mcl-panel .mcl-p-hint { margin-top: 8px; color: var(--g-faint); font-size:
 ${P} .bottom-panel-of-bottom-positioner :is(.bottom-panel-graphic, .glass) { background: none !important; }
 ${P} .bottom-panel-of-bottom-positioner :is(.hp-indicator-wrapper, .exp-bar-wrapper) { display: none !important; }
 ${P} .bottom-panel-pointer-bg { display: none !important; }
-/* Ping jest w prawej kolumnie. */
-${P} .bottom-panel-of-bottom-positioner .lagmeter { display: none !important; }
 
 /* ================= chowane belki ================= */
 /* Każdą belkę (górną i dolną) można przypiąć albo schować: zakładka na środku krawędzi belki przełącza tryb.
@@ -853,11 +839,17 @@ ${P} .scroll-wrapper.menu-wrapper .option--red:hover:not(.disabled) { background
 ${P} .scroll-wrapper.menu-wrapper .option[blockclick=true] { background: transparent !important; color: var(--g-faint) !important; }
 
 /* ================= dymki (kolor ramki = typ/rzadkość z gry, zostaje) ================= */
-/* Obwódka dymka zostaje z gry (jej kolor, także kolor rzadkości); skrypt tylko zmniejsza ją do 1 px (niżej). */
+/* Obwódka 1 px: kolor rzadkości przedmiotu z gry (data-item-type), pozostałe dymki szara linia. */
 ${P} .tip-wrapper {
     border-radius: var(--g-r) !important;
     filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45));
 }
+${P} .tip-wrapper:not(.own) { box-shadow: 0 0 0 1px var(--g-edge-strong) !important; }
+${P} .tip-wrapper:is([data-item-type=heroic], [data-item-type=t-her]) { box-shadow: 0 0 0 1px #38b8eb !important; }
+${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { box-shadow: 0 0 0 1px #ff59af !important; }
+${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00 !important; }
+${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400 !important; }
+${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646 !important; }
 ${P} .tip-wrapper .content {
     box-shadow: none !important;
     background: var(--g-glare), var(--g-glass-strong) !important;
@@ -982,118 +974,11 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
 
     applyEnabled(read(KEY_ENABLED, '1') === '1');
 
-    // Obwódka dymka: gra rysuje ją jako 7 pierścieni po 1 px (box-shadow z jej CSS albo wpisany w styl dymka),
-    // a kolor (np. rzadkości) ma pierścień "0 0 0 5px". Bierzemy ten pierścień od gry i rysujemy tylko go, grubości 1 px.
-    const TIP_RING = /(rgba?\([^)]*\)|#[0-9a-f]{3,8})\s+0px 0px 0px 5px|0px 0px 0px 5px\s+(rgba?\([^)]*\)|#[0-9a-f]{3,8})/i;
-    // Domyślny kolor obwódki dymka w grze (#9da1a7), w obu zapisach, jakie zwraca przeglądarka.
-    const TIP_DEFAULT = /^(#9da1a7|rgb\(\s*157,\s*161,\s*167\s*\))$/i;
-    const fixTip = (el) => {
-        const inline = el.style.getPropertyValue('box-shadow');
-        if (!root.hasAttribute('data-mcl')) {
-            if (el.dataset.mclRing) {
-                if (inline === el.dataset.mclRing) el.style.removeProperty('box-shadow');
-                delete el.dataset.mclRing;
-            }
-            return;
-        }
-        if (el.dataset.mclRing && inline === el.dataset.mclRing) return;
-        const match = (inline || getComputedStyle(el).boxShadow || '').match(TIP_RING);
-        if (!match) return;
-        // Domyślny szary pierścień gry jest za jasny na ciemnym szkle, więc tylko on dostaje delikatną linię.
-        const color = match[1] || match[2];
-        const ring = TIP_DEFAULT.test(color) ? 'var(--g-edge-strong)' : color;
-        el.style.setProperty('box-shadow', `0 0 0 1px ${ring}`, 'important');
-        el.dataset.mclRing = el.style.getPropertyValue('box-shadow');
-    };
-    const fixAllTips = () => document.querySelectorAll('.tip-wrapper').forEach(fixTip);
-    // Gra używa tego samego dymka dla wielu rzeczy: przy każdym pokazaniu czyści jego box-shadow i zmienia data-item-type.
-    const tipObserver = new MutationObserver((records) => {
-        for (const r of records) {
-            if (r.type === 'attributes' && r.target.classList && r.target.classList.contains('tip-wrapper')) {
-                const el = r.target;
-                // Inny rodzaj dymka: zdejmujemy nasz pierścień, żeby odczytać kolor gry dla nowego rodzaju.
-                if (r.attributeName !== 'style' && el.dataset.mclRing && el.style.getPropertyValue('box-shadow') === el.dataset.mclRing) {
-                    el.style.removeProperty('box-shadow');
-                    delete el.dataset.mclRing;
-                }
-                fixTip(el);
-            }
-            for (const n of r.addedNodes || []) {
-                if (n.nodeType !== 1) continue;
-                if (n.classList.contains('tip-wrapper')) fixTip(n);
-                n.querySelectorAll && n.querySelectorAll('.tip-wrapper').forEach(fixTip);
-            }
-        }
-    });
-    const watched = new WeakSet();
-    setInterval(() => {
-        document.querySelectorAll('.tip-layer, .sticky-tips-layer').forEach((layer) => {
-            if (watched.has(layer)) return;
-            watched.add(layer);
-            layer.querySelectorAll('.tip-wrapper').forEach(fixTip);
-            tipObserver.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'data-item-type', 'data-type'] });
-        });
-    }, 1000);
-
-    // Postać w HUD-zie prawej kolumny: pierwsza klatka (przodem) z obrazka stroju bohatera; gra rysuje postać tylko na mapie.
-    // Sprawdzamy co 2 s, bo strój może się zmienić (przebranie, zmiana postaci).
-    let avatarSrc = '';
-    const syncAvatar = () => {
-        const E = window.Engine;
-        const img = E && E.hero && E.hero.d && E.hero.d.img;
-        const wrap = document.querySelector('.right-column.main-column .character_wrapper');
-        if (!img || !wrap) return;
-        let box = wrap.querySelector(':scope > .mcl-avatar');
-        if (!box) {
-            box = document.createElement('div');
-            box.className = 'mcl-avatar';
-            box.appendChild(document.createElement('span'));
-            wrap.appendChild(box);
-        }
-        const base = (window.CFG && window.CFG.a_opath) || 'https://micc.garmory-cdn.cloud/obrazki/postacie/';
-        const src = base.replace(/\/$/, '') + '/' + String(img).replace(/^\//, '');
-        if (src === avatarSrc) return;
-        avatarSrc = src;
-        const pic = new Image();
-        pic.onload = () => {
-            // Strój to siatka 4×4 klatek; pierwsza klatka to postać przodem. Pomniejszamy, jeśli nie mieści się w kafelku.
-            const w = pic.naturalWidth / 4;
-            const h = pic.naturalHeight / 4;
-            const k = Math.min(1, 28 / w, 28 / h);
-            const span = box.firstChild;
-            span.style.cssText = `width:${w}px;height:${h}px;background-image:url("${src}");background-size:${pic.naturalWidth}px ${pic.naturalHeight}px;transform:translate(-50%,-50%) scale(${k})`;
-        };
-        pic.src = src;
-    };
-    setInterval(syncAvatar, 2000);
-
-    // Ping w HUD-zie prawej kolumny (zamiast wskaźnika na dole): wartość w ms i kolor wg poziomu opóźnienia gry (0–5).
-    const PING_COLORS = ['#30d158', '#30d158', '#ffd60a', '#ffd60a', '#ff453a', '#ff453a'];
-    const syncPing = () => {
-        const E = window.Engine;
-        const wrap = document.querySelector('.right-column.main-column .character_wrapper');
-        if (!E || !E.getClientLagVal || !wrap) return;
-        let el = wrap.querySelector(':scope > .mcl-ping');
-        if (!el) {
-            el = document.createElement('div');
-            el.className = 'mcl-ping';
-            wrap.appendChild(el);
-        }
-        const ms = E.getClientLagVal();
-        const text = Number.isFinite(ms) ? `${ms} ms` : '–';
-        if (el.textContent !== text) el.textContent = text;
-        el.style.setProperty('--g-ping', PING_COLORS[Math.max(0, Math.min(5, E.lag | 0))]);
-    };
-    setInterval(syncPing, 1000);
-
     // Widgety bez obrazka w tle (tylko gradient koloru gry) dostają data-mcl-wb="1" (atrybut, bo klasy gra nadpisuje), a CSS podmienia im gradient na tło motywu.
     // Sprawdzamy każdy widget raz, zanim motyw go zmieni; widgety dodatków z ikoną w tle (url) zostają bez zmian.
-    setInterval(() => {
-        document.querySelectorAll('.widget-button:not([data-mcl-wb])').forEach((b) => {
-            const bg = getComputedStyle(b).backgroundImage || '';
-            b.dataset.mclWb = bg.includes('url(') ? '0' : '1';
-        });
-    }, 1000);
+    const markWidgets = () => document.querySelectorAll('.widget-button:not([data-mcl-wb])').forEach((b) => {
+        b.dataset.mclWb = (getComputedStyle(b).backgroundImage || '').includes('url(') ? '0' : '1';
+    });
 
     // Chowane belki: tryb każdej belki (pin = zawsze widoczna, auto = chowana) zapamiętany w localStorage.
     // Po zmianie gra musi przeliczyć rozmiar mapy, więc wysyłamy jej zdarzenie resize.
@@ -1115,7 +1000,6 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
             pos.appendChild(tab);
         });
     };
-    setInterval(ensureBarTabs, 1000);
     // Gra liczy rozmiar mapy przy starcie; gdy belki są schowane, przeliczamy go raz po załadowaniu.
     window.addEventListener('load', () => setTimeout(relayout, 1500));
 
@@ -1134,7 +1018,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     const setEnabled = (on) => {
         write(KEY_ENABLED, on ? '1' : '0');
         applyEnabled(on);
-        fixAllTips();
+        setup();
         relayout();
         if (!on) closePanel();
     };
@@ -1216,7 +1100,20 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
             if (panel.classList.contains('open')) placePanel();
         }
     };
-    setInterval(ensureGear, 1000);
+
+    // Dokłada elementy motywu do interfejsu gry. Gra i dodatki rysują go dopiero po starcie skryptu,
+    // więc przez pierwsze 5 s sprawdzamy co sekundę, potem timer się wyłącza; potem tylko przy włączeniu motywu.
+    const setup = () => {
+        if (!root.hasAttribute('data-mcl')) return;
+        markWidgets();
+        ensureBarTabs();
+        ensureGear();
+    };
+    let ticks = 0;
+    const boot = setInterval(() => {
+        setup();
+        if (++ticks >= 5) clearInterval(boot);
+    }, 1000);
 
     window.addEventListener('keydown', (e) => {
         // AltGr na Windowsie to Ctrl+Alt: nie przechwytujemy polskich znaków.

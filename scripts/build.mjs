@@ -10,7 +10,7 @@
 // Ładowane przez eval w kontekście Tampermonkeya.
 //   npm run build      → produkcyjny (obfuskacja)
 //   npm run build:dev  → bez obfuskacji, czytelny (do debugowania)
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -120,15 +120,25 @@ for (const target of TARGETS) await buildTarget(target);
 // nagłówek ==UserScript== zostaje jawny, bo czyta go Tampermonkey.
 const USERSCRIPTS = [
     { entry: 'src/userscripts/thema-si.user.js', out: 'public/thema-si.user.js' },
-    { entry: 'src/userscripts/modern-clean.user.js', out: 'public/modern-clean.user.js' },
+    // Motyw ma być lekki: tylko minifikacja (obfuskator powiększa plik i spowalnia start).
+    { entry: 'src/userscripts/modern-clean.user.js', out: 'public/modern-clean.user.js', minify: true },
 ];
 
-async function buildUserscript({ entry, out }) {
+// CSS w szablonie `const CSS = \`...\``: bez komentarzy i zbędnych białych znaków (esbuild nie zmienia treści napisów).
+const squeezeCss = (src) => src.replace(/(const CSS = `)([\s\S]*?)(`;)/, (_, a, css, b) => a + css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{};,>])\s*/g, '$1')
+    .trim() + b);
+
+async function buildUserscript({ entry, out, minify }) {
     const source = await readFile(path.join(root, entry), 'utf8');
     const header = source.match(/^\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==\n/);
     if (!header) throw new Error(`Brak nagłówka ==UserScript== w ${entry}`);
     const body = source.slice(header[0].length);
-    const code = isDev ? body : JavaScriptObfuscator.obfuscate(body, OBFUSCATOR_OPTIONS).getObfuscatedCode();
+    const code = isDev ? body
+        : minify ? (await transform(squeezeCss(body), { minify: true, target: 'es2020' })).code.trim()
+        : JavaScriptObfuscator.obfuscate(body, OBFUSCATOR_OPTIONS).getObfuscatedCode();
     await writeFile(path.join(root, out), `${header[0]}\n${code}\n`);
     console.log(`${out}${isDev ? ' (dev, bez obfuskacji)' : ''} — ${(code.length / 1024).toFixed(0)} KB`);
 }
