@@ -65,7 +65,8 @@ const CSS = `
     #mapSyncListContainer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
     .map-row { display: flex; justify-content: space-between; align-items: center; padding: 0px 2px; margin-bottom: 3px; border-radius: 3px; font-size: 11px; cursor: help; }
     .m-name-container { display: flex; align-items: center; flex-grow: 1; overflow: hidden; padding-right: 6px; pointer-events: none; }
-    .m-occ { min-width: 16px; display: inline-flex; gap: 3px; justify-content: center; font-size: 10px; font-weight: bold; margin-right: 4px; white-space: nowrap; }
+    .m-occ { display: inline-flex; flex-shrink: 0; gap: 2px; font-size: 10px; font-weight: bold; margin-right: 4px; font-variant-numeric: tabular-nums; }
+    .m-occ span { width: 2ch; text-align: right; }
     .m-occ .m-friends { color: #22c55e; }
     .m-occ .m-enemies { color: #ef4444; }
     .m-name { color: #eaeaea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
@@ -511,9 +512,10 @@ export default {
                 const players = playersOn(row.dataset.rowId);
                 const enemies = players ? players.filter(p => p.enemy).length : 0;
                 const friends = players ? players.filter(p => p.friend && !p.enemy).length : occupants;
+                // Stała szerokość: zawsze dwie kolumny po 2 cyfry (max 99)
                 row.querySelector('.m-occ').innerHTML =
-                    (friends ? `<span class="m-friends" title="Gracze">${friends}</span>` : '') +
-                    (enemies ? `<span class="m-enemies" title="Wrogowie">${enemies}</span>` : '');
+                    `<span class="m-friends" title="Gracze">${friends ? Math.min(friends, 99) : ''}</span>` +
+                    `<span class="m-enemies" title="Wrogowie">${enemies ? Math.min(enemies, 99) : ''}</span>`;
 
                 const timerSpan = row.querySelector('.m-timer');
                 let diff = -1;

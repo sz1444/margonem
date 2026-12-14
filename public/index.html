@@ -213,14 +213,13 @@
         .dc-radar {
             font-size: 10px;
             font-weight: 700;
-            padding: 3px 6px;
-            border-radius: 999px;
-            background-color: var(--dc-chip-bg);
+            padding: 3px 2px;
             white-space: nowrap;
         }
-        .dc-radar:empty { display: none; }
+        .dc-radar { display: inline-flex; gap: 4px; font-variant-numeric: tabular-nums; }
+        .dc-radar span { width: 2ch; text-align: right; }
         .dc-radar .friends { color: var(--dc-green); }
-        .dc-radar .enemies { color: #ef4444; margin-left: 4px; }
+        .dc-radar .enemies { color: #ef4444; }
 
         .group-separator {
             height: 1px;
@@ -488,9 +487,9 @@
             const players = playersOn(rowId);
             const enemies = players.filter(p => p.enemy).length;
             const friends = players.filter(p => p.friend && !p.enemy).length;
-            el.innerHTML = friends || enemies
-                ? (friends ? `<span class="friends">${friends}</span>` : '') + (enemies ? `<span class="enemies">${enemies}</span>` : '')
-                : '';
+            // Stała szerokość: zawsze dwie kolumny po 2 cyfry (max 99)
+            el.innerHTML = `<span class="friends">${friends ? Math.min(friends, 99) : ''}</span>`
+                + `<span class="enemies">${enemies ? Math.min(enemies, 99) : ''}</span>`;
         }
         /** Dymek z listą graczy po najechaniu na mapę (fixed, żeby przewijana kolumna go nie ucinała). */
         function showRadarTip(row, rowId) {
