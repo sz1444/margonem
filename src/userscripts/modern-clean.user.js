@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.5
+// @version      7.6
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -67,18 +67,15 @@
     const BA = 'html[data-mcl="1"][data-mcl-bottom="auto"] body.ni';
     const SLIDERS_ICON = svg("<path d='M2 4.5h10M2 9.5h10' stroke='white' stroke-opacity='.8' stroke-width='1.4' stroke-linecap='round'/><circle cx='5' cy='4.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/><circle cx='9' cy='9.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/>", 14);
     const SEARCH_ICON = svg("<circle cx='10.5' cy='10.5' r='6' fill='none' stroke='white' stroke-opacity='.55' stroke-width='2'/><path d='M15 15l5 5' stroke='white' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/>");
-    // Ziarno materiału: szkło w iOS nie jest idealnie gładkie, delikatny szum odróżnia je od płaskiego koloru.
-    const NOISE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .03 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 160px 160px`;
 
     const CSS = `
 html[data-mcl="1"] {
     /* Rama interfejsu (kolumny i belki) to jeden pełny, chłodny grafit; szkło tylko na elementach nad mapą. */
     --g-chrome: #16171b;
     --g-chrome-2: #1d1e23;
-    /* Szkło jak w iOS: ciemne, mocno rozmyte; mapa prześwituje tylko lekko jako ciemna, rozmyta plama. */
-    --g-glass: rgba(12, 13, 17, .72);
-    --g-glass-strong: rgba(12, 13, 17, .84);
-    --g-blur: blur(32px) saturate(140%) brightness(.55);
+    /* Szkło bez rozmycia tła (backdrop-filter przeliczał się co klatkę mapy i dawał lagi): prawie kryjące. */
+    --g-glass: rgba(16, 17, 21, .93);
+    --g-glass-strong: rgba(16, 17, 21, .96);
     /* Kontrast: wypełnienia, wgłębienia i krawędzie na tyle mocne, żeby sekcje i pola były od siebie wyraźnie oddzielone. */
     --g-fill: rgba(255, 255, 255, .07);
     --g-fill-2: rgba(255, 255, 255, .11);
@@ -102,7 +99,7 @@ html[data-mcl="1"] {
     --g-r-sm: calc(8px * var(--g-rk));
     --g-r: calc(12px * var(--g-rk));
     --g-r-lg: calc(16px * var(--g-rk));
-    --g-shadow: 0 16px 40px rgba(0, 0, 0, .5), 0 4px 12px rgba(0, 0, 0, .4), 0 1px 3px rgba(0, 0, 0, .5);
+    --g-shadow: 0 12px 28px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4);
     /* Ramka okien nad mapą: jasna krawędź w środku i ciemny pierścień na zewnątrz, widoczna na jasnej i ciemnej mapie. */
     --g-ring: 0 0 0 1px rgba(0, 0, 0, .6);
     /* Głębia: światło pada z góry. Wypukłe elementy mają jaśniejszą górę i cień pod spodem, wklęsłe cień w środku. */
@@ -111,15 +108,13 @@ html[data-mcl="1"] {
     --g-drop: 0 1px 2px rgba(0, 0, 0, .45), 0 3px 8px rgba(0, 0, 0, .22);
     --g-sunk: inset 0 1px 3px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
     --g-sheen: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .008) 90px, rgba(255, 255, 255, 0) 180px);
-    /* Cienkie szkło (małe pływające panele): mapa prześwituje, rozmyta i nasycona; odblask u góry i jasny brzeg. */
-    --g-glass-thin: rgba(30, 32, 39, .8);
-    --g-blur-thin: blur(28px) saturate(170%) brightness(.9);
+    /* Cienkie szkło (małe pływające panele): odblask u góry i jasny brzeg. */
+    --g-glass-thin: rgba(28, 29, 35, .95);
     --g-glare: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 38%, rgba(255, 255, 255, 0) 60%);
     --g-glass-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .13);
     /* Karta w kolumnie: szkło i ramka jak w oknach (jasna krawędź, ciemny pierścień, cień). */
     --g-card-bg: var(--g-glare), var(--g-glass-strong);
     --g-card-edge: inset 0 0 0 1px var(--g-edge-strong), var(--g-ring), var(--g-drop);
-    --g-noise: ${NOISE};
     /* Odblask górnej krawędzi w kolorze akcentu. */
     --g-glint: linear-gradient(90deg, rgba(255, 255, 255, .08), color-mix(in srgb, var(--g-accent) 45%, rgba(255, 255, 255, .55)) 50%, rgba(255, 255, 255, .08));
 }
@@ -358,9 +353,7 @@ ${P} .mcl-panel.open {
     box-sizing: border-box;
     color: var(--g-text);
     font: 12px var(--g-font);
-    background: var(--g-glare), var(--g-noise), var(--g-glass-strong);
-    -webkit-backdrop-filter: var(--g-blur);
-    backdrop-filter: var(--g-blur);
+    background: var(--g-glare), var(--g-glass-strong);
     border-radius: var(--g-r-lg);
     box-shadow: var(--g-glass-edge), var(--g-ring), var(--g-shadow);
     animation: mcl-pop .18s cubic-bezier(.2, .9, .3, 1.15);
@@ -483,11 +476,8 @@ ${P} ${W} {
         linear-gradient(var(--g-hairline), var(--g-hairline)) 0 33px / 100% 1px no-repeat,
         linear-gradient(rgba(255, 255, 255, .03), rgba(255, 255, 255, .01)) 0 0 / 100% 32px no-repeat,
         var(--g-sheen),
-        var(--g-noise),
         var(--g-glass-strong) !important;
     background-origin: border-box !important;
-    -webkit-backdrop-filter: var(--g-blur);
-    backdrop-filter: var(--g-blur);
     border-radius: var(--g-r-lg) !important;
     /* Krawędź jako obrys, nie cień inset: cień inset rysuje się przy wewnętrznej krawędzi obramowania,
        a okna mają przezroczyste obramowanie 20/32 px, więc wychodziła druga ramka wokół .content. */
@@ -532,9 +522,7 @@ ${P} .close-button-corner-decor .close-button:hover { background-color: #ff453a 
 /* Okna przezroczyste (Grupa, Kto tu jest, łupy): też szkło. */
 ${P} ${T} .border-image {
     border-image: none !important;
-    background: var(--g-glare), var(--g-noise), var(--g-glass) !important;
-    -webkit-backdrop-filter: var(--g-blur);
-    backdrop-filter: var(--g-blur);
+    background: var(--g-glare), var(--g-glass) !important;
     border-radius: var(--g-r-lg) !important;
     box-shadow: var(--g-glass-edge), var(--g-ring), var(--g-shadow) !important;
 }
@@ -557,8 +545,6 @@ ${P} :is(.interface-element-middle-1-background, .interface-element-middle-1-bac
     border-image: none !important;
     border-color: transparent !important;
     background: var(--g-glass-strong) !important;
-    -webkit-backdrop-filter: var(--g-blur);
-    backdrop-filter: var(--g-blur);
     border-radius: var(--g-r-lg) !important;
     box-shadow: var(--g-shadow) !important;
     outline: 1px solid var(--g-edge);
@@ -569,8 +555,6 @@ ${P} :is(.border-window, .main-column, .battle-controller) :is(.interface-elemen
     .interface-element-middle-3-background, .interface-element-middle-3-background-stretch,
     .interface-element-middle-4-background) {
     background: transparent !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     border-radius: 0 !important;
     box-shadow: none !important;
     outline: none;
@@ -840,9 +824,7 @@ ${P} .menu-list .dropdown-menu .menu-arrow { background: ${CHEVRON_DOWN} 50% 50%
 ${P} .menu-list:hover .dropdown-menu .menu-arrow { opacity: 1; }
 /* Rozwinięta lista: cienkie szkło jak menu wyboru; pozycje to wiersze, najechana to jaśniejsza pigułka. */
 ${P} .scroll-wrapper.menu-wrapper {
-    background: var(--g-glare), var(--g-noise), var(--g-glass-thin) !important;
-    -webkit-backdrop-filter: var(--g-blur-thin);
-    backdrop-filter: var(--g-blur-thin);
+    background: var(--g-glare), var(--g-glass-thin) !important;
     border-radius: var(--g-r-sm) !important;
     box-shadow: var(--g-glass-edge), var(--g-ring), var(--g-shadow) !important;
 }
@@ -862,21 +844,16 @@ ${P} .scroll-wrapper.menu-wrapper .option[blockclick=true] { background: transpa
 
 /* ================= dymki (kolor ramki = typ/rzadkość z gry, zostaje) ================= */
 /* Obwódka 1 px: kolor rzadkości przedmiotu z gry (data-item-type), pozostałe dymki szara linia. */
-${P} .tip-wrapper {
-    border-radius: var(--g-r) !important;
-    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .45));
-}
-${P} .tip-wrapper:not(.own) { box-shadow: 0 0 0 1px var(--g-edge-strong) !important; }
-${P} .tip-wrapper:is([data-item-type=heroic], [data-item-type=t-her]) { box-shadow: 0 0 0 1px #38b8eb !important; }
-${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { box-shadow: 0 0 0 1px #ff59af !important; }
-${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00 !important; }
-${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400 !important; }
-${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646 !important; }
+${P} .tip-wrapper { border-radius: var(--g-r) !important; }
+${P} .tip-wrapper:not(.own) { box-shadow: 0 0 0 1px var(--g-edge-strong), 0 8px 20px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=heroic], [data-item-type=t-her]) { box-shadow: 0 0 0 1px #38b8eb, 0 8px 20px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { box-shadow: 0 0 0 1px #ff59af, 0 8px 20px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00, 0 8px 20px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400, 0 8px 20px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646, 0 8px 20px rgba(0, 0, 0, .45) !important; }
 ${P} .tip-wrapper .content {
     box-shadow: none !important;
     background: var(--g-glare), var(--g-glass-strong) !important;
-    -webkit-backdrop-filter: var(--g-blur);
-    backdrop-filter: var(--g-blur);
     border-radius: calc(var(--g-r) - 1px) !important;
 }
 ${P} .tip-wrapper[data-type=t_item] .item-head,
@@ -891,9 +868,7 @@ ${P} .tip-wrapper[data-type=t_item] .item-tip-section { border-bottom-color: var
 /* ================= menu wyboru (PPM na graczu/NPC/przedmiocie, umiejętności w walce) ================= */
 /* Cienkie szkło: mapa prześwituje rozmyta; pozycje to wiersze, najechana to szklana pigułka. Wymiary zostają z gry. */
 ${P} .popup-menu {
-    background: var(--g-glare), var(--g-noise), var(--g-glass-thin) !important;
-    -webkit-backdrop-filter: var(--g-blur-thin);
-    backdrop-filter: var(--g-blur-thin);
+    background: var(--g-glare), var(--g-glass-thin) !important;
     border-radius: var(--g-r) !important;
     box-shadow: var(--g-glass-edge), var(--g-ring), var(--g-shadow) !important;
 }
@@ -944,8 +919,6 @@ ${P} .battle-controller .graphics .battle-border {
         linear-gradient(var(--g-hairline), var(--g-hairline)) 0 32px / 100% 1px no-repeat,
         var(--g-glass-strong) !important;
     background-origin: border-box !important;
-    -webkit-backdrop-filter: var(--g-blur);
-    backdrop-filter: var(--g-blur);
     border-radius: var(--g-r-lg) !important;
     /* Obramowanie okna walki to 32/20 px, więc krawędź jako obrys (cień inset wychodził w środku okna). */
     box-shadow: var(--g-ring), var(--g-shadow) !important;
