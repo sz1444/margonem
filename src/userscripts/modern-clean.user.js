@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.9
+// @version      8.1
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -128,15 +128,8 @@ html[data-mcl="1"] {
     from { opacity: 0; scale: .96; }
     to { opacity: 1; scale: 1; }
 }
-@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+@media (prefers-reduced-motion: no-preference) {
     ${P} :is(${W}, .popup-menu) { animation: mcl-pop .18s cubic-bezier(.2, .9, .3, 1.15); }
-}
-/* Tablety i telefony (ekran dotykowy): słabsze GPU, więc bez rozmytych cieni; ramki 1 px zostają. */
-@media (pointer: coarse) {
-    html[data-mcl="1"] {
-        --g-shadow: 0 0 0 1px rgba(0, 0, 0, .5);
-        --g-drop: 0 1px 0 rgba(0, 0, 0, .45);
-    }
 }
 
 /* Zaznaczenie tekstu i kursor w polach w kolorze akcentu. */
@@ -209,9 +202,9 @@ ${P} .btn-min {
 ${P} .btn-min:not(.disabled):hover { background: var(--g-accent) !important; color: #fff !important; }
 
 /* ================= HUD w prawej kolumnie ================= */
-/* Nad ekwipunkiem, w kafelkach:  [nick][świat] / [HP, doświadczenie] / ● [mapa][współrzędne] / [złoto][smocze łzy].
+/* Nad ekwipunkiem, w kafelkach:  [nick][świat] / [HP, doświadczenie] / ● [mapa][współrzędne] / [złoto][smocze łzy][ping].
    Gra ma te elementy w prawej kolumnie także w układzie klasycznym (aktualizuje je), tylko ukryte; pokazujemy je
-   i przesuwamy resztę kolumny o wysokość karty (120 px). Środkowy HUD gry
+   i przesuwamy resztę kolumny o wysokość karty (120 px). Ping dokłada skrypt (.mcl-ping). Środkowy HUD gry
    chowamy (pojemnik zostaje dla dodatków). */
 ${P} .layer.interface-layer .positioner.top .hud-container { background: none !important; box-shadow: none !important; }
 ${P} .layer.interface-layer .positioner.top .hud-container > :is(.btn-min, .map_ball, .hero-data, .map-data, .world-name, .gold-tip, .credits-tip,
@@ -231,7 +224,7 @@ ${P} .main-column .inventory-grid-bg .interface-element-item-slot-grid-stretch {
         linear-gradient(transparent 32px, var(--g-hairline) 32px) 0 0 / 33px 33px !important;
 }
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-name-light-mode, .location-wrapper-light-mode,
-    .world-wrapper-light-mode, .location-cords-light-mode, .progress-bars-light-mode, .stats-light-mode) {
+    .world-wrapper-light-mode, .location-cords-light-mode, .progress-bars-light-mode, .stats-light-mode, .mcl-ping) {
     display: block;
     position: absolute;
     box-sizing: border-box;
@@ -243,7 +236,7 @@ ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-n
 }
 /* Pola HUD-u: bez tła, tylko cienka ramka; zaokrąglenie jak pola w oknach. */
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-light-mode, .location-cords-light-mode,
-    .stats-light-mode .stats-list li) {
+    .mcl-ping, .stats-light-mode .stats-list li) {
     height: 20px;
     border-radius: var(--g-r-sm);
     background: transparent !important;
@@ -298,12 +291,14 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .location-w
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .location-name { position: absolute; top: 0; left: 20px; right: 8px; width: auto; color: var(--g-text); font-size: 11px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode { top: 68px; left: 191px; right: auto; width: 52px; padding: 3px 6px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode canvas { display: block; opacity: .75; }
-/* Rząd 4: złoto i smocze łzy (z listy statystyk trybu lekkiego; reszta listy schowana). */
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode { top: 92px; width: 226px; height: 20px; }
+/* Rząd 4: złoto, smocze łzy (z listy statystyk trybu lekkiego; reszta listy schowana) i ping. */
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode { top: 92px; width: 170px; height: 20px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li.gold-currency { flex: 0 0 96px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode :is(.stats-button, .stats-list-line, .stats-list li:not(.gold-currency, .sl-currency)) { display: none !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list { position: static; display: flex; gap: 4px; width: 100%; margin: 0; padding: 0; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li { flex: 1; margin: 0 !important; padding: 0 6px !important; display: flex; align-items: center; justify-content: center; }
+${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping { top: 92px; left: 191px; width: 52px; display: flex !important; align-items: center; justify-content: center; gap: 5px; color: var(--g-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g-ping, #63646c); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .cost-component .amount { color: #f5c542; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Reszta kolumny niżej o wysokość karty. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .equipment-wrapper { top: 136px; }
@@ -312,6 +307,8 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .builds-int
 ${P} .classic-interface .right-column.main-column .character_wrapper .pvp-btn { top: 242px; }
 ${P} .classic-interface .right-column.main-column .inventory_wrapper { top: 320px; }
 ${P} .classic-interface .right-column.main-column .inner-wrapper .bottom-wrapper { top: 526px; }
+/* Ping pokazujemy tylko z motywem. */
+.mcl-ping { display: none; }
 
 /* ================= panel ustawień ================= */
 /* Przycisk ustawień: w karcie HUD-u obok nicku (zapasowo jako druga zakładka pod górną belką). */
@@ -392,6 +389,8 @@ ${P} .mcl-panel .mcl-p-hint { margin-top: 8px; color: var(--g-faint); font-size:
 ${P} .bottom-panel-of-bottom-positioner :is(.bottom-panel-graphic, .glass) { background: none !important; }
 ${P} .bottom-panel-of-bottom-positioner :is(.hp-indicator-wrapper, .exp-bar-wrapper) { display: none !important; }
 ${P} .bottom-panel-pointer-bg { display: none !important; }
+/* Ping jest w prawej kolumnie. */
+${P} .bottom-panel-of-bottom-positioner .lagmeter { display: none !important; }
 
 /* ================= chowane belki ================= */
 /* Każdą belkę (górną i dolną) można przypiąć albo schować: zakładka na środku krawędzi belki przełącza tryb.
@@ -916,8 +915,9 @@ ${P} .battle-controller .graphics .battle-border {
         var(--g-glass-strong) !important;
     background-origin: border-box !important;
     border-radius: var(--g-r-lg) !important;
-    /* Obramowanie okna walki to 32/20 px, więc krawędź jako obrys (cień inset wychodził w środku okna). */
-    box-shadow: var(--g-ring), var(--g-shadow) !important;
+    /* Obramowanie okna walki to 32/20 px, więc krawędź jako obrys (cień inset wychodził w środku okna).
+       Bez rozmytego cienia: okno walki stoi nad mapą i przerysowuje się co turę. */
+    box-shadow: var(--g-ring) !important;
     outline: 1px solid var(--g-edge-strong) !important;
     outline-offset: -1px;
 }
@@ -925,9 +925,10 @@ ${P} .battle-controller .graphics .column-separator { background: var(--g-hairli
 ${P} .battle-controller :is(.pool-timer-wrapper, .battle-watch, .nick, .level) { color: var(--g-text) !important; text-shadow: none !important; }
 ${P} .battle-controller .battle-content :is(.left-column, .right-column) .scroll-pane { background: transparent; }
 ${P} .battle-msg { border-bottom-color: var(--g-hairline) !important; }
-${P} .battle-msg.attack { background: linear-gradient(90deg, rgba(48, 209, 88, .16), transparent) !important; }
-${P} .battle-msg.attack2 { background: linear-gradient(90deg, rgba(255, 69, 58, .18), transparent) !important; }
-${P} .battle-msg.neu { background: linear-gradient(90deg, rgba(255, 159, 10, .14), transparent) !important; }
+/* Kolory wpisów w dzienniku walki jednolite (bez gradientu w każdym wpisie). */
+${P} .battle-msg.attack { background: rgba(48, 209, 88, .1) !important; }
+${P} .battle-msg.attack2 { background: rgba(255, 69, 58, .11) !important; }
+${P} .battle-msg.neu { background: rgba(255, 159, 10, .09) !important; }
 ${P} .battle-msg.txt { background: transparent !important; color: var(--g-text) !important; }
 ${P} .turn-prediction__item:first-child { border-color: var(--g-accent) !important; border-radius: var(--g-r-sm) !important; background: var(--g-accent-soft); }
 ${P} .turn-prediction__item:not(:first-child)::after { background-image: linear-gradient(90deg, transparent, var(--g-hairline), transparent) !important; }
@@ -1102,6 +1103,27 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
         ensureGear();
     };
     let ticks = 0;
+    // Ping w HUD-zie prawej kolumny (zamiast wskaźnika na dole): wartość w ms i kolor wg poziomu opóźnienia gry (0–5).
+    // Raz na sekundę; DOM zmieniamy tylko, gdy wartość się zmieni.
+    const PING_COLORS = ['#30d158', '#30d158', '#ffd60a', '#ffd60a', '#ff453a', '#ff453a'];
+    const ping = document.createElement('div');
+    ping.className = 'mcl-ping';
+    let pingColor = '';
+    setInterval(() => {
+        const E = window.Engine;
+        if (!root.hasAttribute('data-mcl') || !E || !E.getClientLagVal) return;
+        if (!ping.isConnected) {
+            const wrap = document.querySelector('.right-column.main-column .character_wrapper');
+            if (!wrap) return;
+            wrap.appendChild(ping);
+        }
+        const ms = E.getClientLagVal();
+        const text = Number.isFinite(ms) ? `${ms} ms` : '–';
+        if (ping.textContent !== text) ping.textContent = text;
+        const color = PING_COLORS[Math.max(0, Math.min(5, E.lag | 0))];
+        if (color !== pingColor) ping.style.setProperty('--g-ping', pingColor = color);
+    }, 1000);
+
     const boot = setInterval(() => {
         if (!document.querySelector('.layer.interface-layer .positioner.bottom')) return;
         setup();
