@@ -1,6 +1,6 @@
 import { win } from '../core/env.js';
 import { injectStyle, isTypingTarget } from '../core/dom.js';
-import { getHeroName, getMapName, getMapPlayers } from '../core/game.js';
+import { getHeroName, getMapName, getMapPlayers, getClanId } from '../core/game.js';
 import { loadJSON, saveJSON, loadFlag } from '../core/storage.js';
 import { getBossTimers } from '../core/lootlog.js';
 import { formatHMS, formatElapsed } from '../core/format.js';
@@ -30,6 +30,14 @@ function isEnemyRelation(relation) {
     const R = win.SocietyData?.RELATION;
     const enemyIds = R ? [R.ENEMY, R.CLAN_ENEMY].filter(v => v != null) : [3, 6];
     return enemyIds.includes(relation) || relation === 'en' || relation === 'cl-en';
+}
+
+/** Przyjaciel / klan / sojusz (jak w party-quick-invite); neutralni się nie liczą. */
+function isFriendlyPlayer(p, myClanId) {
+    const R = win.SocietyData?.RELATION;
+    const friendIds = R ? [R.FRIEND, R.CLAN, R.CLAN_ALLY].filter(v => v != null) : [2, 4, 5];
+    return friendIds.includes(p.relation) || ['fr', 'cl', 'cl-fr'].includes(p.relation)
+        || (!!myClanId && p.clanId === myClanId);
 }
 
 
@@ -341,12 +349,17 @@ export default {
                 return;
             }
             const me = win.Engine?.hero?.d ?? win.hero ?? {};
-            const players = [{ nick: getHeroName(''), lvl: me.lvl, prof: me.prof, enemy: false }]
-                .concat(getMapPlayers().map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof, enemy: isEnemyRelation(p.relation) })))
+            const myClanId = getClanId();
+            const players = [{ nick: getHeroName(''), lvl: me.lvl, prof: me.prof, enemy: false, friend: true }]
+                .concat(getMapPlayers().map(p => ({
+                    nick: p.nick, lvl: p.lvl, prof: p.prof,
+                    enemy: isEnemyRelation(p.relation),
+                    friend: isFriendlyPlayer(p, myClanId),
+                })))
                 .filter(p => p.nick)
                 .sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0))
                 .slice(0, RADAR_MAX_PLAYERS);
-            const sig = currentRowId + '|' + players.map(p => p.nick + (p.enemy ? '!' : '')).sort().join(',');
+            const sig = currentRowId + '|' + players.map(p => p.nick + (p.enemy ? '!' : p.friend ? '+' : '')).sort().join(',');
             const now = Date.now();
             if (sig === lastRadarSig && now - lastRadarSent < RADAR_RESEND) return;
             if (sig !== lastRadarSig && now - lastRadarSent < RADAR_MIN_INTERVAL && sig.startsWith(currentRowId + '|') && lastRadarSig.startsWith(currentRowId + '|')) return;
@@ -355,11 +368,12 @@ export default {
             sendJSON(socket, { type: 'radar', map: currentRowId, players });
         }
 
-        /** Wszyscy gracze z radaru na mapie (null = brak świeżego radaru), wrogowie pierwsi. */
+        /** Wszyscy gracze z radaru na mapie (null = brak świeżego radaru): wrogowie, przyjaciele, neutralni. */
         function playersOn(rowId) {
             const entry = radarData[rowId];
             if (!entry || Date.now() - entry.ts > RADAR_TTL) return null;
-            return [...entry.players].sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
+            const rank = p => p.enemy ? 0 : p.friend ? 1 : 2;
+            return [...entry.players].sort((a, b) => rank(a) - rank(b));
         }
 
         function rowTooltip(row) {
@@ -370,7 +384,9 @@ export default {
             }
             const ago = Math.floor((Date.now() - radarData[row.dataset.rowId].ts) / 1000);
             const rows = players.map(p => ({
-                left: p.enemy ? `<span style="color: ${RADAR_ENEMY_COLOR};">⚔ ${escapeHtml(p.nick)}</span>` : escapeHtml(p.nick),
+                left: p.enemy ? `<span style="color: ${RADAR_ENEMY_COLOR};">⚔ ${escapeHtml(p.nick)}</span>`
+                    : p.friend ? `<span style="color: #22c55e;">${escapeHtml(p.nick)}</span>`
+                    : `<span style="opacity: 0.6;">${escapeHtml(p.nick)}</span>`,
                 right: `${p.lvl || ''}${escapeHtml(p.prof)}`,
             }));
             return `<div style="color: #8b8b8b; font-size: 10px; margin-bottom: 2px; padding: 0 2px;">Na mapie (${players.length}) · ${formatElapsed(ago)} temu</div>${tooltipList(rows, 'Brak graczy na mapie')}`;
@@ -486,10 +502,10 @@ export default {
                 const occupants = cells.filter(d => d.val).length;
                 row.setAttribute('data-last-ts', lastTs);
 
-                // Zielona: gracze (bez wrogów), czerwona: wrogowie. Bez radaru - zajęte sloty.
+                // Zielona: przyjaciele/klan/sojusz, czerwona: wrogowie, neutralni tylko w tooltipie. Bez radaru - zajęte sloty.
                 const players = playersOn(row.dataset.rowId);
                 const enemies = players ? players.filter(p => p.enemy).length : 0;
-                const friends = players ? players.length - enemies : occupants;
+                const friends = players ? players.filter(p => p.friend && !p.enemy).length : occupants;
                 row.querySelector('.m-occ').innerHTML =
                     (friends ? `<span class="m-friends" title="Gracze">${friends}</span>` : '') +
                     (enemies ? `<span class="m-enemies" title="Wrogowie">${enemies}</span>` : '');

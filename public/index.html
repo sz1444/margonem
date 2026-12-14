@@ -466,19 +466,20 @@
         function playersOn(rowId) {
             const entry = radarData[rowId];
             if (!entry || Date.now() - entry.ts > RADAR_TTL) return [];
-            return [...entry.players].sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
+            const rank = p => p.enemy ? 0 : p.friend ? 1 : 2;
+            return [...entry.players].sort((a, b) => rank(a) - rank(b));
         }
         function updateRadarInUI(rowId) {
             const el = document.getElementById(`radar-${rowId}`);
             if (!el) return;
             const players = playersOn(rowId);
             const enemies = players.filter(p => p.enemy).length;
-            const friends = players.length - enemies;
-            el.innerHTML = players.length
+            const friends = players.filter(p => p.friend && !p.enemy).length;
+            el.innerHTML = friends || enemies
                 ? (friends ? `<span class="friends">${friends}</span>` : '') + (enemies ? `<span class="enemies">${enemies}</span>` : '')
                 : '';
             el.title = players.length
-                ? `Na mapie (${players.length}):\n` + players.map(p => `${p.enemy ? '⚔ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
+                ? `Na mapie (${players.length}):\n` + players.map(p => `${p.enemy ? '⚔ ' : p.friend ? '✓ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
                 : '';
         }
         function updateTimers() {
