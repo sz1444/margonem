@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      6.8
+// @version      6.9
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -267,10 +267,22 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: 8px; background: rgba(48, 209, 88, .14) !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Rząd 2: paski HP i doświadczenia. */
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; gap: 4px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { position: relative; top: 0; left: 0; width: 100%; height: 13px; margin: 0; border-radius: 7px; background: rgba(0, 0, 0, .3); overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { height: 100%; border: 0 !important; border-radius: 7px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner { background: linear-gradient(90deg, #a3211b, #e5484d) !important; }
+/* HP: najważniejszy pasek, ciemna czerwień z połyskiem u góry i lekką poświatą. */
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { height: 12px; border-radius: 6px; background: rgba(40, 4, 8, .6); box-shadow: inset 0 0 0 1px rgba(200, 40, 50, .3), 0 0 8px rgba(180, 20, 30, .2); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner {
+    border-radius: 6px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .04) 50%, rgba(0, 0, 0, .2)),
+        linear-gradient(90deg, #4a060e, #8e0f1c 45%, #b8172a 80%, #d42a35) !important;
+    box-shadow: 0 0 6px rgba(200, 30, 40, .45), inset 0 -1px 0 rgba(0, 0, 0, .3);
+}
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .value { font-size: 10px !important; line-height: 12px !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 3px rgba(0, 0, 0, .6) !important; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { height: 10px; border-radius: 5px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar .inner { border-radius: 5px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar .value { font-size: 9px !important; line-height: 10px !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar .inner { background: linear-gradient(90deg, #b9781a, #f5a524) !important; }
 /* Wyczerpanie (gra dodaje klasę noexp): pasek doświadczenia szary. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp .inner { background: linear-gradient(90deg, #55565b, #808187) !important; }
