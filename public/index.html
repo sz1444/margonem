@@ -157,9 +157,14 @@
             color: var(--dc-text-normal);
         }
         .location-item:hover { background-color: var(--dc-card-hover); }
-        .location-item { flex-wrap: wrap; }
-        .radar-players { width: 100%; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-weight: 600; padding-top: 2px; }
-        .radar-players:empty { display: none; }
+        #radar-tip {
+            position: fixed; z-index: 50; display: none; max-width: 260px;
+            padding: 6px 8px; border-radius: 8px; font-size: 11px; font-weight: 600;
+            background: var(--dc-bg-main); border: 1px solid var(--dc-border); box-shadow: var(--shadow-main);
+            pointer-events: none;
+        }
+        #radar-tip .tip-title { font-size: 10px; color: var(--dc-text-muted); margin-bottom: 4px; }
+        .radar-players { display: flex; flex-direction: column; gap: 2px; }
         .radar-players .enemy { color: #ef4444; }
         .radar-players .friend { color: var(--dc-green); }
         .radar-players .neutral { color: var(--dc-text-muted); opacity: 0.7; }
@@ -402,8 +407,9 @@
                         <div id="cell-${idBase}_1" class="dc-chip">---</div>
                         <div id="cell-${idBase}_2" class="dc-chip">---</div>
                     </div>
-                    <div id="players-${idBase}" class="radar-players"></div>
                 `;
+                row.onmouseenter = () => showRadarTip(row, idBase);
+                row.onmouseleave = hideRadarTip;
                 gridContainer.appendChild(row);
                 updateCellInUI(`${idBase}_1`, cachedData[`${idBase}_1`]?.val || "");
                 updateCellInUI(`${idBase}_2`, cachedData[`${idBase}_2`]?.val || "");
@@ -485,15 +491,31 @@
             el.innerHTML = friends || enemies
                 ? (friends ? `<span class="friends">${friends}</span>` : '') + (enemies ? `<span class="enemies">${enemies}</span>` : '')
                 : '';
-            const list = document.getElementById(`players-${rowId}`);
-            const html = players.map(p => {
+        }
+        /** Dymek z listą graczy po najechaniu na mapę (fixed, żeby przewijana kolumna go nie ucinała). */
+        function showRadarTip(row, rowId) {
+            const players = playersOn(rowId);
+            if (!players.length) return hideRadarTip();
+            let tip = document.getElementById('radar-tip');
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.id = 'radar-tip';
+                document.body.appendChild(tip);
+            }
+            const list = players.map(p => {
                 const cls = p.enemy ? 'enemy' : p.friend ? 'friend' : 'neutral';
                 return `<span class="${cls}">${escapeHtml(p.nick)}<span class="lvl">${escapeHtml(`${p.lvl || ''}${p.prof || ''}`)}</span></span>`;
             }).join('');
-            if (list && list.dataset.html !== html) {
-                list.dataset.html = html;
-                list.innerHTML = html;
-            }
+            tip.innerHTML = `<div class="tip-title">Na mapie (${players.length})</div><div class="radar-players">${list}</div>`;
+            tip.style.display = 'block';
+            const r = row.getBoundingClientRect();
+            const top = r.bottom + 4 + tip.offsetHeight > window.innerHeight ? r.top - tip.offsetHeight - 4 : r.bottom + 4;
+            tip.style.top = `${Math.max(4, top)}px`;
+            tip.style.left = `${Math.min(r.left, window.innerWidth - tip.offsetWidth - 4)}px`;
+        }
+        function hideRadarTip() {
+            const tip = document.getElementById('radar-tip');
+            if (tip) tip.style.display = 'none';
         }
         function escapeHtml(str) {
             return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
