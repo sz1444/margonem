@@ -6,6 +6,7 @@
 //   private/hidden-modules.js          ← same ukryte dodatki, wydawane przez api/hidden/modules.js po zalogowaniu
 //   private/hidden-modules-dev.js      ← to samo z __HIDDEN_DEV__ = true (/hidden/modules.js?dev=1)
 //   public/thema-si.user.js     ← samodzielny skrypt Tampermonkeya (źródło: src/userscripts/), bez ładowania z serwera
+//   public/modern-clean.user.js ← motyw Glass UI, też samodzielny skrypt Tampermonkeya
 // Ładowane przez eval w kontekście Tampermonkeya.
 //   npm run build      → produkcyjny (obfuskacja)
 //   npm run build:dev  → bez obfuskacji, czytelny (do debugowania)
@@ -119,6 +120,7 @@ for (const target of TARGETS) await buildTarget(target);
 // nagłówek ==UserScript== zostaje jawny, bo czyta go Tampermonkey.
 const USERSCRIPTS = [
     { entry: 'src/userscripts/thema-si.user.js', out: 'public/thema-si.user.js' },
+    { entry: 'src/userscripts/modern-clean.user.js', out: 'public/modern-clean.user.js' },
 ];
 
 async function buildUserscript({ entry, out }) {
