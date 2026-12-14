@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.7
+// @version      7.8
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -31,7 +31,9 @@
 
     // Atrybut na <html>, bo klasy <body> nadpisuje gra. Zmieniamy tylko wygląd: grubości obramowań
     // i pozycje zostają z gry, bo od nich silnik liczy układ okien.
-    const P = 'html[data-mcl="1"] body.ni';
+    // body:not(.mcl-x) pasuje do każdego <body> i daje wagę jednej klasy (bez zależności od klas dodawanych przez dodatki).
+    const B = 'body:not(.mcl-x)';
+    const P = `html[data-mcl="1"] ${B}`;
     // Zwykłe okna mają ramkę na sobie, przezroczyste (Grupa, Kto tu jest, łupy) na dziecku .border-image.
     const W = '.border-window:not(.transparent):not(.dialogue-window)';
     const T = '.border-window.transparent:not(.dialogue-window)';
@@ -63,8 +65,8 @@
     const CHEVRON_UP = svg("<path d='M3 8l4-4 4 4' fill='none' stroke='white' stroke-opacity='.8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/>", 14);
     const CHEVRON_DOWN = svg("<path d='M3 5l4 4 4-4' fill='none' stroke='white' stroke-opacity='.8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/>", 14);
     // Chowane belki: atrybuty na <html> (data-mcl-top / data-mcl-bottom = "auto"), osobno dla górnej i dolnej.
-    const TA = 'html[data-mcl="1"][data-mcl-top="auto"] body.ni';
-    const BA = 'html[data-mcl="1"][data-mcl-bottom="auto"] body.ni';
+    const TA = `html[data-mcl="1"][data-mcl-top="auto"] ${B}`;
+    const BA = `html[data-mcl="1"][data-mcl-bottom="auto"] ${B}`;
     const SLIDERS_ICON = svg("<path d='M2 4.5h10M2 9.5h10' stroke='white' stroke-opacity='.8' stroke-width='1.4' stroke-linecap='round'/><circle cx='5' cy='4.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/><circle cx='9' cy='9.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/>", 14);
     const SEARCH_ICON = svg("<circle cx='10.5' cy='10.5' r='6' fill='none' stroke='white' stroke-opacity='.55' stroke-width='2'/><path d='M15 15l5 5' stroke='white' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/>");
 
