@@ -21,6 +21,14 @@ const TAB_KEY = 'mapSync_currentTab';
 const ALERT_KEY = 'mapsync-userKey';
 const RADAR_TTL = 3 * 60 * 1000;
 const RADAR_RESEND = 30 * 1000;
+const RADAR_ENEMY_COLOR = '#ef4444';
+
+/** Relacja „wróg” / „wróg klanu” (nowy interfejs: SocietyData.RELATION, stary: tekst). */
+function isEnemyRelation(relation) {
+    const R = win.SocietyData?.RELATION;
+    const enemyIds = R ? [R.ENEMY, R.CLAN_ENEMY].filter(v => v != null) : [3, 6];
+    return enemyIds.includes(relation) || relation === 'en' || relation === 'cl-en';
+}
 
 const ICON_ONE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="#22c55e" style="filter: drop-shadow(0 0 3px rgba(34,197,94,0.6)); vertical-align:middle;" title="1 osoba"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
 const ICON_TWO = '<svg width="14" height="12" viewBox="0 0 24 24" fill="#22c55e" style="filter: drop-shadow(0 0 3px rgba(34,197,94,0.6)); vertical-align:middle;" title="2 osoby"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
@@ -331,8 +339,8 @@ export default {
                 lastRadarSig = '';
                 return;
             }
-            const players = getMapPlayers().map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof }));
-            const sig = currentRowId + '|' + players.map(p => p.nick).sort().join(',');
+            const players = getMapPlayers().map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof, enemy: isEnemyRelation(p.relation) }));
+            const sig = currentRowId + '|' + players.map(p => p.nick + (p.enemy ? '!' : '')).sort().join(',');
             const now = Date.now();
             if (sig === lastRadarSig && now - lastRadarSent < RADAR_RESEND) return;
             lastRadarSig = sig;
@@ -340,20 +348,25 @@ export default {
             sendJSON(socket, { type: 'radar', map: currentRowId, players });
         }
 
-        /** Gracze z radaru, którzy nie korzystają z dodatku (nie zajmują żadnego slotu). */
+        /** Gracze z radaru, którzy nie korzystają z dodatku (nie zajmują żadnego slotu); wróg zawsze, wrogowie pierwsi. */
         function strangersOn(rowId) {
             const entry = radarData[rowId];
             if (!entry || Date.now() - entry.ts > RADAR_TTL) return [];
             const helpers = new Set(Object.values(cachedData).map(c => c?.val).filter(Boolean));
             helpers.add(getHeroName(''));
-            return entry.players.filter(p => !helpers.has(p.nick));
+            return entry.players
+                .filter(p => p.enemy || !helpers.has(p.nick))
+                .sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
         }
 
         function radarTooltip(rowId) {
             const strangers = strangersOn(rowId);
             if (!strangers.length) return '';
             const ago = Math.floor((Date.now() - radarData[rowId].ts) / 1000);
-            const rows = strangers.map(p => ({ left: escapeHtml(p.nick), right: `${p.lvl || ''}${escapeHtml(p.prof)}` }));
+            const rows = strangers.map(p => ({
+                left: p.enemy ? `<span style="color: ${RADAR_ENEMY_COLOR};">⚔ ${escapeHtml(p.nick)}</span>` : escapeHtml(p.nick),
+                right: `${p.lvl || ''}${escapeHtml(p.prof)}`,
+            }));
             return `<div style="color: #f97316; font-size: 10px; margin: 4px 0 2px; padding: 0 2px;">Obcy na mapie (${strangers.length}) · ${formatElapsed(ago)} temu</div>${tooltipList(rows, '')}`;
         }
 
@@ -470,8 +483,12 @@ export default {
                 row.setAttribute('data-last-ts', lastTs);
 
                 row.querySelector('.m-occ').innerHTML = occupants >= 2 ? ICON_TWO : occupants === 1 ? ICON_ONE : '';
-                const strangers = strangersOn(row.dataset.rowId).length;
-                row.querySelector('.m-radar').textContent = strangers ? `👁 ${strangers}` : '';
+                const strangers = strangersOn(row.dataset.rowId);
+                const enemies = strangers.filter(p => p.enemy).length;
+                const radarEl = row.querySelector('.m-radar');
+                radarEl.textContent = enemies ? `⚔ ${enemies}` + (strangers.length > enemies ? ` 👁 ${strangers.length - enemies}` : '')
+                    : strangers.length ? `👁 ${strangers.length}` : '';
+                radarEl.style.color = enemies ? RADAR_ENEMY_COLOR : '';
 
                 const timerSpan = row.querySelector('.m-timer');
                 let diff = -1;

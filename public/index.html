@@ -209,6 +209,7 @@
             white-space: nowrap;
         }
         .dc-radar:empty { display: none; }
+        .dc-radar.enemy { color: #ef4444; background-color: rgba(239, 68, 68, 0.15); }
 
         .group-separator {
             height: 1px;
@@ -466,15 +467,20 @@
             const entry = radarData[rowId];
             if (!entry || Date.now() - entry.ts > RADAR_TTL) return [];
             const helpers = new Set(Object.values(cachedData).map(c => c?.val).filter(Boolean));
-            return entry.players.filter(p => !helpers.has(p.nick));
+            return entry.players
+                .filter(p => p.enemy || !helpers.has(p.nick))
+                .sort((a, b) => (b.enemy ? 1 : 0) - (a.enemy ? 1 : 0));
         }
         function updateRadarInUI(rowId) {
             const el = document.getElementById(`radar-${rowId}`);
             if (!el) return;
             const strangers = strangersOn(rowId);
-            el.textContent = strangers.length ? `👁 ${strangers.length}` : '';
+            const enemies = strangers.filter(p => p.enemy).length;
+            el.textContent = enemies ? `⚔ ${enemies}` + (strangers.length > enemies ? ` 👁 ${strangers.length - enemies}` : '')
+                : strangers.length ? `👁 ${strangers.length}` : '';
+            el.classList.toggle('enemy', enemies > 0);
             el.title = strangers.length
-                ? `Obcy na mapie (${strangers.length}):\n` + strangers.map(p => `${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
+                ? `Obcy na mapie (${strangers.length}):\n` + strangers.map(p => `${p.enemy ? '⚔ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
                 : '';
         }
         function updateTimers() {
