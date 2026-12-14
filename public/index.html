@@ -157,6 +157,13 @@
             color: var(--dc-text-normal);
         }
         .location-item:hover { background-color: var(--dc-card-hover); }
+        .location-item { flex-wrap: wrap; }
+        .radar-players { width: 100%; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-weight: 600; padding-top: 2px; }
+        .radar-players:empty { display: none; }
+        .radar-players .enemy { color: #ef4444; }
+        .radar-players .friend { color: var(--dc-green); }
+        .radar-players .neutral { color: var(--dc-text-muted); opacity: 0.7; }
+        .radar-players .lvl { font-weight: 400; opacity: 0.6; margin-left: 2px; }
 
         .time-label {
             font-size: 10px;
@@ -204,7 +211,6 @@
             padding: 3px 6px;
             border-radius: 999px;
             background-color: var(--dc-chip-bg);
-            cursor: help;
             white-space: nowrap;
         }
         .dc-radar:empty { display: none; }
@@ -396,6 +402,7 @@
                         <div id="cell-${idBase}_1" class="dc-chip">---</div>
                         <div id="cell-${idBase}_2" class="dc-chip">---</div>
                     </div>
+                    <div id="players-${idBase}" class="radar-players"></div>
                 `;
                 gridContainer.appendChild(row);
                 updateCellInUI(`${idBase}_1`, cachedData[`${idBase}_1`]?.val || "");
@@ -478,9 +485,18 @@
             el.innerHTML = friends || enemies
                 ? (friends ? `<span class="friends">${friends}</span>` : '') + (enemies ? `<span class="enemies">${enemies}</span>` : '')
                 : '';
-            el.title = players.length
-                ? `Na mapie (${players.length}):\n` + players.map(p => `${p.friend && !p.enemy ? '✓ ' : ''}${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
-                : '';
+            const list = document.getElementById(`players-${rowId}`);
+            const html = players.map(p => {
+                const cls = p.enemy ? 'enemy' : p.friend ? 'friend' : 'neutral';
+                return `<span class="${cls}">${escapeHtml(p.nick)}<span class="lvl">${escapeHtml(`${p.lvl || ''}${p.prof || ''}`)}</span></span>`;
+            }).join('');
+            if (list && list.dataset.html !== html) {
+                list.dataset.html = html;
+                list.innerHTML = html;
+            }
+        }
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
         function updateTimers() {
             Object.keys(radarData).forEach(updateRadarInUI);
