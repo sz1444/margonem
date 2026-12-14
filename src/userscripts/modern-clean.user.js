@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.1
+// @version      8.3
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -101,14 +101,14 @@ html[data-mcl="1"] {
     --g-r-sm: calc(8px * var(--g-rk));
     --g-r: calc(12px * var(--g-rk));
     --g-r-lg: calc(16px * var(--g-rk));
-    --g-shadow: 0 4px 10px rgba(0, 0, 0, .45);
+    --g-shadow: 0 0 #0000;
     /* Ramka okien nad mapą: jasna krawędź w środku i ciemny pierścień na zewnątrz, widoczna na jasnej i ciemnej mapie. */
     --g-ring: 0 0 0 1px rgba(0, 0, 0, .6);
     /* Głębia: światło pada z góry. Wypukłe elementy mają jaśniejszą górę i cień pod spodem, wklęsłe cień w środku. */
     --g-raise: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015) 55%, rgba(0, 0, 0, .12));
     --g-bevel: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 -1px 0 rgba(0, 0, 0, .35);
-    --g-drop: 0 1px 2px rgba(0, 0, 0, .45), 0 3px 8px rgba(0, 0, 0, .22);
-    --g-sunk: inset 0 1px 3px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
+    --g-drop: 0 1px 0 rgba(0, 0, 0, .45);
+    --g-sunk: inset 0 1px 0 rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
     --g-sheen: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .008) 90px, rgba(255, 255, 255, 0) 180px);
     /* Cienkie szkło (małe pływające panele): odblask u góry i jasny brzeg. */
     --g-glass-thin: #1c1d22;
@@ -121,16 +121,8 @@ html[data-mcl="1"] {
     --g-glint: linear-gradient(90deg, rgba(255, 255, 255, .08), color-mix(in srgb, var(--g-accent) 45%, rgba(255, 255, 255, .55)) 50%, rgba(255, 255, 255, .08));
 }
 
-/* ================= ruch (jak w iOS) ================= */
-/* Okna i menu (bez dymków, które nad mapą pojawiają się bez przerwy) pojawiają się krótkim, sprężystym powiększeniem. Właściwość scale (nie transform), żeby nie ruszać
-   pozycjonowania gry; tylko przy pojawieniu się elementu (także po zmianie display: none → block). */
-@keyframes mcl-pop {
-    from { opacity: 0; scale: .96; }
-    to { opacity: 1; scale: 1; }
-}
-@media (prefers-reduced-motion: no-preference) {
-    ${P} :is(${W}, .popup-menu) { animation: mcl-pop .18s cubic-bezier(.2, .9, .3, 1.15); }
-}
+/* Wydajność: bez rozmytych cieni, animacji, przejść i filtrów (gra rysuje mapę co klatkę, a każdy taki efekt
+   nad nią lub w oknach przeglądarka musi przeliczać od nowa). Głębia tylko z ramek 1 px. */
 
 /* Zaznaczenie tekstu i kursor w polach w kolorze akcentu. */
 ${P} ::selection { background: var(--g-accent-soft); color: #fff; }
@@ -218,6 +210,8 @@ ${P} .main-column :is(.stats-wrapper, .inventory-grid-bg) {
     box-shadow: var(--g-card-edge) !important;
     outline: none !important;
 }
+/* Torba bez zaokrągleń: przedmioty w rogach siatki dochodzą do samej krawędzi. */
+${P} .main-column .inventory-grid-bg { border-radius: 0 !important; }
 ${P} .main-column .inventory-grid-bg .interface-element-item-slot-grid-stretch {
     background:
         linear-gradient(90deg, transparent 32px, var(--g-hairline) 32px) 0 0 / 33px 33px,
@@ -260,14 +254,14 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .progress-b
 /* HP i doświadczenie: ten sam pasek z połyskiem u góry, w ramce (ciemny pierścień i ciemna obwódka w kolorze paska). */
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { height: 12px; border-radius: 6px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { border-radius: 6px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .3); }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value { font-size: 10px !important; line-height: 12px !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 3px rgba(0, 0, 0, .6) !important; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { background: rgba(40, 4, 8, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b0f18, 0 0 8px rgba(150, 20, 30, .35); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value { font-size: 10px !important; line-height: 12px !important; text-shadow: 0 1px 0 rgba(0, 0, 0, .9) !important; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { background: rgba(40, 4, 8, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b0f18; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner {
     background:
         linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .04) 50%, rgba(0, 0, 0, .2)),
         linear-gradient(90deg, #8a0f1d, #c8182c 45%, #e5293a 80%, #ff4a52) !important;
 }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { background: rgba(40, 26, 4, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b4508, 0 0 8px rgba(150, 100, 20, .3); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { background: rgba(40, 26, 4, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b4508; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar .inner {
     background:
         linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .04) 50%, rgba(0, 0, 0, .2)),
@@ -284,13 +278,13 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .progress-b
 /* Rząd 3: status PvP, mapa i współrzędne (gra rysuje je na kanwie 40×13). */
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode { top: 68px; width: 170px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball { position: absolute; top: 6px; left: 7px; width: 8px; height: 8px; border-radius: 50%; }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.green { background: #30d158; box-shadow: 0 0 6px rgba(48, 209, 88, .6); }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.yellow { background: #ffd60a; box-shadow: 0 0 6px rgba(255, 214, 10, .6); }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.orange { background: #ff9f0a; box-shadow: 0 0 6px rgba(255, 159, 10, .6); }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.red { background: #ff453a; box-shadow: 0 0 6px rgba(255, 69, 58, .6); }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.green { background: #30d158; box-shadow: none; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.yellow { background: #ffd60a; box-shadow: none; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.orange { background: #ff9f0a; box-shadow: none; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.red { background: #ff453a; box-shadow: none; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .location-name { position: absolute; top: 0; left: 20px; right: 8px; width: auto; color: var(--g-text); font-size: 11px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode { top: 68px; left: 191px; right: auto; width: 52px; padding: 3px 6px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode canvas { display: block; opacity: .75; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode canvas { display: block; }
 /* Rząd 4: złoto, smocze łzy (z listy statystyk trybu lekkiego; reszta listy schowana) i ping. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode { top: 92px; width: 170px; height: 20px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li.gold-currency { flex: 0 0 96px; }
@@ -320,7 +314,6 @@ ${P} .mcl-gear {
     cursor: pointer;
     background: ${SLIDERS_ICON} 50% 50% / 12px 12px no-repeat;
     opacity: .6;
-    transition: opacity .15s, background-color .15s;
 }
 ${P} .mcl-gear:hover,
 ${P} .mcl-gear.open { opacity: 1; background-color: var(--g-fill-2); }
@@ -333,7 +326,7 @@ ${P} .layer.interface-layer .positioner.top > .mcl-gear {
     height: 14px;
     border-radius: 0 0 var(--g-r-sm) var(--g-r-sm);
     background-color: var(--g-chrome);
-    box-shadow: 0 0 0 1px var(--g-hairline), 0 4px 10px rgba(0, 0, 0, .35);
+    box-shadow: 0 0 0 1px var(--g-hairline);
 }
 
 .mcl-panel { display: none; }
@@ -349,7 +342,6 @@ ${P} .mcl-panel.open {
     background: var(--g-glare), var(--g-glass-strong);
     border-radius: var(--g-r-lg);
     box-shadow: var(--g-glass-edge), var(--g-ring), var(--g-shadow);
-    animation: mcl-pop .18s cubic-bezier(.2, .9, .3, 1.15);
     user-select: none;
 }
 ${P} .mcl-panel .mcl-p-title { margin: 0 2px 10px; font-size: 13px; font-weight: 700; }
@@ -407,9 +399,8 @@ ${P} .layer.interface-layer .positioner .mcl-bar-tab {
     margin-left: -22px;
     cursor: pointer;
     background: ${CHEVRON_UP} 50% 50% / 12px 12px no-repeat, var(--g-chrome);
-    box-shadow: 0 0 0 1px var(--g-hairline), 0 4px 10px rgba(0, 0, 0, .35);
+    box-shadow: 0 0 0 1px var(--g-hairline);
     opacity: .55;
-    transition: opacity .15s;
 }
 ${P} .layer.interface-layer .positioner .mcl-bar-tab:hover { opacity: 1; }
 ${P} .layer.interface-layer .positioner.top .mcl-bar-tab { top: 100%; border-radius: 0 0 var(--g-r-sm) var(--g-r-sm); }
@@ -453,7 +444,7 @@ ${P} .chat-input-wrapper .control-wrapper :is(.menu-card, .chat-config-wrapper, 
 ${P} .chat-input-wrapper .control-wrapper .menu-card .card-list { background: var(--g-chrome-2) !important; border-radius: var(--g-r-sm); }
 ${P} .magic-input-wrapper {
     background: var(--g-well) !important;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5);
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, .5);
     border: 1px solid var(--g-edge) !important;
     border-radius: var(--g-r) !important;
 }
@@ -510,7 +501,6 @@ ${P} .close-button-corner-decor .close-button {
     background: ${CLOSE_ICON} 50% 50% / 10px 10px no-repeat, var(--g-raise), var(--g-fill-2) !important;
     border-radius: 50% !important;
     box-shadow: inset 0 0 0 1px var(--g-hairline), var(--g-bevel), var(--g-drop) !important;
-    transition: background-color .15s;
 }
 ${P} .close-button-corner-decor .close-button:hover { background-color: #ff453a !important; }
 
@@ -623,7 +613,7 @@ ${P} .divide-list-group .card-graphic {
 }
 ${P} .divide-list-group .label { color: var(--g-muted) !important; font: 600 11px var(--g-font); text-transform: uppercase; letter-spacing: .6px; text-shadow: none; }
 ${P} .divide-list-group .amount { color: var(--g-faint) !important; }
-${P} .one-item-on-divide-list { border-bottom-color: var(--g-hairline) !important; background: transparent; transition: background-color .12s; }
+${P} .one-item-on-divide-list { border-bottom-color: var(--g-hairline) !important; background: transparent; }
 ${P} .one-item-on-divide-list .name-wrapper { color: var(--g-text) !important; font-family: var(--g-font); }
 ${P} .one-item-on-divide-list:not(.disabled):not(.active):hover { background: var(--g-fill) !important; }
 ${P} .one-item-on-divide-list.active { background: var(--g-accent) !important; }
@@ -673,7 +663,6 @@ ${P} :is(.interface-element-one-item-slot-background-to-repeat, .interface-eleme
     border-radius: var(--g-r-xs) !important;
 }
 /* Pole przedmiotu pod kursorem lekko się rozświetla (ikona i rzadkość zostają z gry). */
-${P} .interface-element-one-item-slot-2 { transition: background-color .12s, box-shadow .12s; }
 ${P} .interface-element-one-item-slot-2:hover { background: var(--g-fill-2) !important; box-shadow: var(--g-sunk), inset 0 0 0 1px var(--g-accent-line) !important; }
 /* Siatka toreb i sklepu: przedmioty co 33 px, linia w 1-pikselowym odstępie między nimi. */
 ${P} .interface-element-item-slot-grid-stretch,
@@ -696,7 +685,6 @@ ${P} .tabs-nav .card {
     text-shadow: none !important;
     box-shadow: none !important;
     border-radius: var(--g-r-sm) !important;
-    transition: color .15s, background-color .15s;
 }
 ${P} .tabs-nav .card:not(.disabled):not(.active):hover { background: var(--g-fill) !important; color: var(--g-text) !important; }
 ${P} .tabs-nav .card.active {
@@ -714,7 +702,6 @@ ${P} .button {
     border-color: transparent !important;
     box-shadow: inset 0 0 0 1px var(--g-hairline), var(--g-bevel), var(--g-drop) !important;
     color: #fff !important;
-    transition: background-color .15s, box-shadow .15s, filter .15s, transform .1s;
 }
 ${P} .button {
     background-image: var(--g-raise), linear-gradient(var(--g-btn), var(--g-btn)) !important;
@@ -731,8 +718,7 @@ ${P} .button.blue { --g-btn: color-mix(in srgb, var(--g-accent) 70%, transparent
 ${P} .button:is(.purple, .violet, .blink-violet) { --g-btn: rgba(160, 110, 230, .3); }
 ${P} .button.orange { --g-btn: rgba(240, 160, 50, .28); }
 
-${P} .button:not(.disabled):not(.no-hover):hover { filter: brightness(1.35); }
-${P} .button:not(.disabled):active { transform: scale(.96); filter: brightness(.9); }
+${P} .button:not(.disabled):not(.no-hover):hover { background-color: var(--g-fill-3) !important; }
 ${P} .button:is(.active, .pressed, .is-active) { box-shadow: inset 0 0 0 1.5px var(--g-accent), var(--g-sunk) !important; }
 
 /* Widgety: kolor i obwódka z motywu, ale background-image zostaje (gra i dodatki rysują w nim ikony). */
@@ -750,8 +736,8 @@ ${P} .widget-button.red { background-color: #3a2427 !important; }
 ${P} .widget-button.blue { background-color: #232b3a !important; }
 ${P} .widget-button:is(.purple, .violet, .blink-violet) { background-color: #2f2639 !important; }
 ${P} .widget-button.orange { background-color: #3a3024 !important; }
-${P} .widget-button:hover { filter: brightness(1.25); }
-${P} .widget-button.window-is-open { box-shadow: inset 0 0 0 1px var(--g-edge), var(--g-sunk) !important; filter: brightness(.85); }
+
+${P} .widget-button.window-is-open { box-shadow: inset 0 0 0 1px var(--g-edge), var(--g-sunk) !important; }
 
 /* Separatory łupów: gra rysuje je na czarno (pod pergamin), na szkle znikały. */
 ${P} .loot-window .info { border-color: var(--g-edge-strong) !important; }
@@ -765,8 +751,8 @@ ${P} .loot-window .loot-item-wrapper {
 ${P} .loot-window .loot-item-wrapper.yours { border-color: #ffd60a !important; }
 ${P} .loot-window .loot-item-wrapper .slot { border-color: var(--g-edge-strong) !important; border-radius: var(--g-r-xs); }
 ${P} .loot-window .loot-item-wrapper .text-info { border-color: var(--g-edge) !important; background: var(--g-well); }
-${P} .loot-window [data-state] .button-holder .button { filter: saturate(.3) brightness(.65); }
-${P} .loot-window :is([data-state="want"] .button.want, [data-state="not"] .button.not, [data-state="must"] .button.must) { filter: none; box-shadow: inset 0 0 0 1.5px #fff, 0 0 12px rgba(255, 255, 255, .2) !important; }
+${P} .loot-window [data-state] .button-holder .button { opacity: .5; }
+${P} .loot-window :is([data-state="want"] .button.want, [data-state="not"] .button.not, [data-state="must"] .button.must) { opacity: 1; box-shadow: inset 0 0 0 1.5px #fff !important; }
 
 /* ================= przewijanie ================= */
 ${P} .scroll-wrapper .scrollbar-wrapper .track .handle {
@@ -783,7 +769,7 @@ ${P} :is(input.default, textarea.default) {
     border: 1px solid var(--g-hairline) !important;
     border-radius: var(--g-r-sm) !important;
     color: var(--g-text) !important;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5) !important;
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, .5) !important;
     font-family: var(--g-font);
 }
 ${P} :is(input.default, textarea.default):focus {
@@ -829,8 +815,7 @@ ${P} .scroll-wrapper.menu-wrapper .option {
     border-radius: var(--g-r-xs) !important;
     color: var(--g-text) !important;
     font-family: var(--g-font);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
-    transition: background-color .12s;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
 }
 ${P} .scroll-wrapper.menu-wrapper .option:hover:not(.disabled) { background: var(--g-fill-3) !important; border-color: transparent !important; }
 ${P} .scroll-wrapper.menu-wrapper .option--red { color: #ff6961 !important; }
@@ -840,12 +825,12 @@ ${P} .scroll-wrapper.menu-wrapper .option[blockclick=true] { background: transpa
 /* ================= dymki (kolor ramki = typ/rzadkość z gry, zostaje) ================= */
 /* Obwódka 1 px: kolor rzadkości przedmiotu z gry (data-item-type), pozostałe dymki szara linia. */
 ${P} .tip-wrapper { border-radius: var(--g-r) !important; }
-${P} .tip-wrapper:not(.own) { box-shadow: 0 0 0 1px var(--g-edge-strong), 0 4px 10px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=heroic], [data-item-type=t-her]) { box-shadow: 0 0 0 1px #38b8eb, 0 4px 10px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { box-shadow: 0 0 0 1px #ff59af, 0 4px 10px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00, 0 4px 10px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400, 0 4px 10px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646, 0 4px 10px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:not(.own) { box-shadow: 0 0 0 1px var(--g-edge-strong) !important; }
+${P} .tip-wrapper:is([data-item-type=heroic], [data-item-type=t-her]) { box-shadow: 0 0 0 1px #38b8eb !important; }
+${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { box-shadow: 0 0 0 1px #ff59af !important; }
+${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00 !important; }
+${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400 !important; }
+${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646 !important; }
 ${P} .tip-wrapper .content {
     box-shadow: none !important;
     background: var(--g-glare), var(--g-glass-strong) !important;
@@ -868,7 +853,7 @@ ${P} .popup-menu {
     box-shadow: var(--g-glass-edge), var(--g-ring), var(--g-shadow) !important;
 }
 /* Menu ma w grze stałą maks. szerokość (140 px): odstępy, obramowania i czcionka zostają z gry, inaczej tekst się zawija. */
-${P} .popup-menu__header { color: #fff !important; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+${P} .popup-menu__header { color: #fff !important; font-weight: 600; text-shadow: 0 1px 0 rgba(0, 0, 0, .45); }
 ${P} .popup-menu .scroll-wrapper { border-top-color: rgba(255, 255, 255, .16) !important; }
 ${P} .popup-menu .menu-item {
     background: transparent !important;
@@ -876,8 +861,7 @@ ${P} .popup-menu .menu-item {
     border-radius: var(--g-r-sm) !important;
     color: var(--g-text) !important;
     /* Tekst na przezroczystym tle: lekki cień, żeby był czytelny nad jasną mapą. */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
-    transition: background-color .12s, box-shadow .12s;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .45);
 }
 /* Separator między pozycjami (w grze każda pozycja to osobny kafel). */
 ${P} .popup-menu .menu-item + .menu-item::before {
