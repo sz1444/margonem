@@ -198,6 +198,18 @@
             box-shadow: 0 0 10px rgba(88, 101, 242, 0.4);
         }
 
+        .dc-radar {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 6px;
+            border-radius: 999px;
+            color: #f97316;
+            background-color: rgba(249, 115, 22, 0.12);
+            cursor: help;
+            white-space: nowrap;
+        }
+        .dc-radar:empty { display: none; }
+
         .group-separator {
             height: 1px;
             background-color: var(--dc-separator);
@@ -289,6 +301,8 @@
         let cachedData = {};
         let socket = null;
         let sections = []; 
+        let radarData = {}; // rowId mapy -> { players, ts } (obcy gracze widziani przez dodatek)
+        const RADAR_TTL = 3 * 60 * 1000;
         async function init() {
             initTheme();
             checkUrlForToken();
@@ -376,7 +390,8 @@
                         <span id="timer-${idBase}_1-${idBase}_2" class="time-label rounded-[3px] px-2 text-[10px] text-[#4e5058]">BRAK</span>
                         <span class="text-[12px] font-normal truncate tracking-tighter">${mapData[0]}</span>
                     </div>
-                    <div class="flex gap-1 shrink-0">
+                    <div class="flex gap-1 shrink-0 items-center">
+                        <div id="radar-${idBase}" class="dc-radar"></div>
                         <div id="cell-${idBase}_1" class="dc-chip">---</div>
                         <div id="cell-${idBase}_2" class="dc-chip">---</div>
                     </div>
@@ -384,6 +399,7 @@
                 gridContainer.appendChild(row);
                 updateCellInUI(`${idBase}_1`, cachedData[`${idBase}_1`]?.val || "");
                 updateCellInUI(`${idBase}_2`, cachedData[`${idBase}_2`]?.val || "");
+                updateRadarInUI(idBase);
             });
         }
         function initTheme() {
@@ -430,6 +446,10 @@
                 } else if (msg.type === 'cell_updated') {
                     cachedData[msg.id] = { val: msg.val, ts: msg.ts };
                     updateCellInUI(msg.id, msg.val);
+                } else if (msg.type === 'radar_updated') {
+                    if (msg.players?.length) radarData[msg.map] = { players: msg.players, ts: msg.ts };
+                    else delete radarData[msg.map];
+                    updateRadarInUI(msg.map);
                 }
             };
             socket.onclose = () => setTimeout(initSocket, 5000);
@@ -441,7 +461,24 @@
                 cell.className = val ? "dc-chip active" : "dc-chip";
             }
         }
+        /** Gracze z radaru bez dodatku (nie zajmują żadnego slotu). */
+        function strangersOn(rowId) {
+            const entry = radarData[rowId];
+            if (!entry || Date.now() - entry.ts > RADAR_TTL) return [];
+            const helpers = new Set(Object.values(cachedData).map(c => c?.val).filter(Boolean));
+            return entry.players.filter(p => !helpers.has(p.nick));
+        }
+        function updateRadarInUI(rowId) {
+            const el = document.getElementById(`radar-${rowId}`);
+            if (!el) return;
+            const strangers = strangersOn(rowId);
+            el.textContent = strangers.length ? `👁 ${strangers.length}` : '';
+            el.title = strangers.length
+                ? `Obcy na mapie (${strangers.length}):\n` + strangers.map(p => `${p.nick} ${p.lvl || ''}${p.prof || ''}`).join('\n')
+                : '';
+        }
         function updateTimers() {
+            Object.keys(radarData).forEach(updateRadarInUI);
             const now = Date.now();
             const filterActive = document.getElementById('global-filter')?.checked;
             const sortActive = document.getElementById('sort-toggle')?.checked;

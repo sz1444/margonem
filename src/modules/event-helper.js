@@ -1,6 +1,6 @@
 import { win } from '../core/env.js';
 import { injectStyle, isTypingTarget } from '../core/dom.js';
-import { getHeroName, getMapName } from '../core/game.js';
+import { getHeroName, getMapName, getMapPlayers } from '../core/game.js';
 import { loadJSON, saveJSON, loadFlag } from '../core/storage.js';
 import { getBossTimers } from '../core/lootlog.js';
 import { formatHMS, formatElapsed } from '../core/format.js';
@@ -19,6 +19,8 @@ const MINIMIZED_KEY = 'mapSyncIsMin';
 const OPACITY_KEY = 'mapSyncOpacityLvl';
 const TAB_KEY = 'mapSync_currentTab';
 const ALERT_KEY = 'mapsync-userKey';
+const RADAR_TTL = 3 * 60 * 1000;
+const RADAR_RESEND = 30 * 1000;
 
 const ICON_ONE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="#22c55e" style="filter: drop-shadow(0 0 3px rgba(34,197,94,0.6)); vertical-align:middle;" title="1 osoba"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
 const ICON_TWO = '<svg width="14" height="12" viewBox="0 0 24 24" fill="#22c55e" style="filter: drop-shadow(0 0 3px rgba(34,197,94,0.6)); vertical-align:middle;" title="2 osoby"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
@@ -49,6 +51,7 @@ const CSS = `
     .m-name-container { display: flex; align-items: center; flex-grow: 1; overflow: hidden; padding-right: 6px; pointer-events: none; }
     .m-occ { width: 16px; display: inline-block; text-align: center; font-size: 10px; margin-right: 4px; }
     .m-name { color: #eaeaea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
+    .m-radar { font-size: 10px; font-weight: bold; color: #f97316; margin-right: 6px; white-space: nowrap; }
     .m-timer { font-family: monospace; font-size: 10px; font-weight: bold; min-width: 32px; text-align: right; }
     .nav-btn { background: transparent; border: 0; color: #8b8b8b; transition: all 0.2s ease; }
     .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
@@ -91,6 +94,8 @@ const containerHtml = isMinimized => `
     <div id="resizeHandle" style="position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 20;"></div>
 `;
 
+const escapeHtml = str => String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 /** "Boss (Nazwa)" → "Nazwa" */
 const tabNameOf = col => col.boss_name.match(/\((.*?)\)/)?.[1] ?? col.id;
 
@@ -132,6 +137,10 @@ export default {
         let currentTab = parseInt(localStorage.getItem(TAB_KEY)) || 0;
         let tabButtons = [];
         let loopsStarted = false;
+        let radarData = {};          // rowId mapy -> { players, ts }
+        let currentRowId = null;     // mapa eventowa, na której stoi bohater
+        let lastRadarSig = '';
+        let lastRadarSent = 0;
 
         injectStyle(CSS);
 
@@ -260,6 +269,10 @@ export default {
                 } else if (msg.type === 'cell_updated') {
                     cachedData[msg.id] = { val: msg.val, ts: msg.ts };
                     updateMapColors();
+                } else if (msg.type === 'radar_updated') {
+                    if (msg.players?.length) radarData[msg.map] = { players: msg.players, ts: msg.ts };
+                    else delete radarData[msg.map];
+                    updateMapColors();
                 } else if (msg.type === 'global_alert') {
                     showGlobalModal(msg.data);
                 }
@@ -280,11 +293,13 @@ export default {
             const currentMap = getMapName();
             const myNick = getHeroName('???');
             let found = false;
+            currentRowId = null;
 
             columnsData.forEach(col => {
                 col.maps.forEach((mapData, i) => {
                     if (mapData[0] !== currentMap) return;
                     found = true;
+                    currentRowId = `${col.id}${i}`;
 
                     const id1 = `${col.id}${i}_1`, id2 = `${col.id}${i}_2`;
                     const d1 = getCell(id1), d2 = getCell(id2);
@@ -305,6 +320,41 @@ export default {
             });
 
             if (!found) currentMyId = null;
+            reportRadar();
+        }
+
+        // --- radar: kto (poza graczami z dodatkiem) stoi na mapie ---
+
+        /** Wysyła listę graczy z mapy, na której stoimy: przy zmianie, inaczej co 30 s. */
+        function reportRadar() {
+            if (!currentRowId) {
+                lastRadarSig = '';
+                return;
+            }
+            const players = getMapPlayers().map(p => ({ nick: p.nick, lvl: p.lvl, prof: p.prof }));
+            const sig = currentRowId + '|' + players.map(p => p.nick).sort().join(',');
+            const now = Date.now();
+            if (sig === lastRadarSig && now - lastRadarSent < RADAR_RESEND) return;
+            lastRadarSig = sig;
+            lastRadarSent = now;
+            sendJSON(socket, { type: 'radar', map: currentRowId, players });
+        }
+
+        /** Gracze z radaru, którzy nie korzystają z dodatku (nie zajmują żadnego slotu). */
+        function strangersOn(rowId) {
+            const entry = radarData[rowId];
+            if (!entry || Date.now() - entry.ts > RADAR_TTL) return [];
+            const helpers = new Set(Object.values(cachedData).map(c => c?.val).filter(Boolean));
+            helpers.add(getHeroName(''));
+            return entry.players.filter(p => !helpers.has(p.nick));
+        }
+
+        function radarTooltip(rowId) {
+            const strangers = strangersOn(rowId);
+            if (!strangers.length) return '';
+            const ago = Math.floor((Date.now() - radarData[rowId].ts) / 1000);
+            const rows = strangers.map(p => ({ left: escapeHtml(p.nick), right: `${p.lvl || ''}${escapeHtml(p.prof)}` }));
+            return `<div style="color: #f97316; font-size: 10px; margin: 4px 0 2px; padding: 0 2px;">Obcy na mapie (${strangers.length}) · ${formatElapsed(ago)} temu</div>${tooltipList(rows, '')}`;
         }
 
         // --- render ---
@@ -383,11 +433,13 @@ export default {
                 row.className = 'map-row one-other tw-list-item';
                 row.id = `row_${rowId}`;
                 row.setAttribute('data-ids', JSON.stringify([`${rowId}_1`, `${rowId}_2`]));
+                row.dataset.rowId = rowId;
                 row.innerHTML = `
                     <div class="m-name-container">
                         <span class="m-occ" id="occ_${rowId}"></span>
                         <span class="m-name" style="color: ${mapColor}">${mapName}</span>
                     </div>
+                    <span class="m-radar"></span>
                     <span class="m-timer" id="timer_${rowId}">--:--</span>
                 `;
 
@@ -398,7 +450,7 @@ export default {
                 };
                 row.onmouseenter = () => {
                     const occupants = rowCells(row).filter(d => d.val).map(d => ({ left: d.val }));
-                    showTooltip(row, `<div>${tooltipList(occupants, 'Brak graczy na mapie')}</div>`);
+                    showTooltip(row, `<div>${tooltipList(occupants, 'Brak graczy na mapie')}${radarTooltip(rowId)}</div>`);
                 };
                 row.onmouseleave = hideTooltip;
 
@@ -418,6 +470,8 @@ export default {
                 row.setAttribute('data-last-ts', lastTs);
 
                 row.querySelector('.m-occ').innerHTML = occupants >= 2 ? ICON_TWO : occupants === 1 ? ICON_ONE : '';
+                const strangers = strangersOn(row.dataset.rowId).length;
+                row.querySelector('.m-radar').textContent = strangers ? `👁 ${strangers}` : '';
 
                 const timerSpan = row.querySelector('.m-timer');
                 let diff = -1;
