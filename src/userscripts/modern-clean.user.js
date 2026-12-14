@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.8
+// @version      7.9
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -75,9 +75,9 @@ html[data-mcl="1"] {
     /* Rama interfejsu (kolumny i belki) to jeden pełny, chłodny grafit; szkło tylko na elementach nad mapą. */
     --g-chrome: #16171b;
     --g-chrome-2: #1d1e23;
-    /* Szkło bez rozmycia tła (backdrop-filter przeliczał się co klatkę mapy i dawał lagi): prawie kryjące. */
-    --g-glass: rgba(16, 17, 21, .93);
-    --g-glass-strong: rgba(16, 17, 21, .96);
+    /* Szkło w pełni kryjące: półprzezroczyste okno nad mapą trzeba mieszać z nią co klatkę (zwłaszcza bez akceleracji GPU). */
+    --g-glass: #151619;
+    --g-glass-strong: #121316;
     /* Kontrast: wypełnienia, wgłębienia i krawędzie na tyle mocne, żeby sekcje i pola były od siebie wyraźnie oddzielone. */
     --g-fill: rgba(255, 255, 255, .07);
     --g-fill-2: rgba(255, 255, 255, .11);
@@ -101,7 +101,7 @@ html[data-mcl="1"] {
     --g-r-sm: calc(8px * var(--g-rk));
     --g-r: calc(12px * var(--g-rk));
     --g-r-lg: calc(16px * var(--g-rk));
-    --g-shadow: 0 12px 28px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4);
+    --g-shadow: 0 4px 10px rgba(0, 0, 0, .45);
     /* Ramka okien nad mapą: jasna krawędź w środku i ciemny pierścień na zewnątrz, widoczna na jasnej i ciemnej mapie. */
     --g-ring: 0 0 0 1px rgba(0, 0, 0, .6);
     /* Głębia: światło pada z góry. Wypukłe elementy mają jaśniejszą górę i cień pod spodem, wklęsłe cień w środku. */
@@ -111,7 +111,7 @@ html[data-mcl="1"] {
     --g-sunk: inset 0 1px 3px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
     --g-sheen: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .008) 90px, rgba(255, 255, 255, 0) 180px);
     /* Cienkie szkło (małe pływające panele): odblask u góry i jasny brzeg. */
-    --g-glass-thin: rgba(28, 29, 35, .95);
+    --g-glass-thin: #1c1d22;
     --g-glare: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 38%, rgba(255, 255, 255, 0) 60%);
     --g-glass-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .13);
     /* Karta w kolumnie: szkło i ramka jak w oknach (jasna krawędź, ciemny pierścień, cień). */
@@ -122,14 +122,21 @@ html[data-mcl="1"] {
 }
 
 /* ================= ruch (jak w iOS) ================= */
-/* Okna i menu pojawiają się krótkim, sprężystym powiększeniem. Właściwość scale (nie transform), żeby nie ruszać
+/* Okna i menu (bez dymków, które nad mapą pojawiają się bez przerwy) pojawiają się krótkim, sprężystym powiększeniem. Właściwość scale (nie transform), żeby nie ruszać
    pozycjonowania gry; tylko przy pojawieniu się elementu (także po zmianie display: none → block). */
 @keyframes mcl-pop {
     from { opacity: 0; scale: .96; }
     to { opacity: 1; scale: 1; }
 }
-@media (prefers-reduced-motion: no-preference) {
-    ${P} :is(${W}, ${T}, .popup-menu) { animation: mcl-pop .18s cubic-bezier(.2, .9, .3, 1.15); }
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+    ${P} :is(${W}, .popup-menu) { animation: mcl-pop .18s cubic-bezier(.2, .9, .3, 1.15); }
+}
+/* Tablety i telefony (ekran dotykowy): słabsze GPU, więc bez rozmytych cieni; ramki 1 px zostają. */
+@media (pointer: coarse) {
+    html[data-mcl="1"] {
+        --g-shadow: 0 0 0 1px rgba(0, 0, 0, .5);
+        --g-drop: 0 1px 0 rgba(0, 0, 0, .45);
+    }
 }
 
 /* Zaznaczenie tekstu i kursor w polach w kolorze akcentu. */
