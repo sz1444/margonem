@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.3
+// @version      7.4
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -1123,8 +1123,9 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
         }
     };
 
-    // Dokłada elementy motywu do interfejsu gry. Gra i dodatki rysują go dopiero po starcie skryptu,
-    // więc przez pierwsze 5 s sprawdzamy co sekundę, potem timer się wyłącza; potem tylko przy włączeniu motywu.
+    // Dokłada elementy motywu do interfejsu gry. Gra i dodatki rysują go dopiero po załadowaniu (ekran ładowania trwa
+    // różnie długo), więc sprawdzamy co sekundę i liczymy 5 s dopiero od pojawienia się interfejsu gry; potem timer się
+    // wyłącza, a dalej tylko przy włączeniu motywu.
     const setup = () => {
         if (!root.hasAttribute('data-mcl')) return;
         markWidgets();
@@ -1133,6 +1134,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     };
     let ticks = 0;
     const boot = setInterval(() => {
+        if (!document.querySelector('.layer.interface-layer .positioner.bottom')) return;
         setup();
         if (++ticks >= 5) clearInterval(boot);
     }, 1000);
