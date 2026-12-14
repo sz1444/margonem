@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.6
+// @version      7.7
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -145,27 +145,15 @@ ${P} .right-column-background {
     border-color: transparent !important;
     background: var(--g-chrome) !important;
 }
-/* Kolumny i belki rzucają lekki cień na mapę, a krawędź od strony mapy łapie światło: rama leży nad mapą. */
-${L} .main-column.left-column { box-shadow: inset -1px 0 0 rgba(255, 255, 255, .07), 8px 0 22px rgba(0, 0, 0, .35) !important; }
-${L} .main-column.right-column { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .07), -8px 0 22px rgba(0, 0, 0, .35) !important; }
-
-/* Mapa jako okno osadzone w ramie: zaokrąglone rogi (wypełnione grafitem ramy), cienka jasna krawędź
-   i lekka winieta w środku. Nakładka nad mapą nie łapie kliknięć. */
-${P} .game-layer::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2147483000;
-    border-radius: var(--g-r-lg);
-    box-shadow: 0 0 0 24px var(--g-chrome), inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 0 0 2px rgba(0, 0, 0, .45), inset 0 0 36px rgba(0, 0, 0, .35);
-    pointer-events: none;
-}
+/* Krawędź kolumn i belek od strony mapy: 1 px światła, bez rozmytego cienia na mapę (mapa przerysowuje się co klatkę). */
+${L} .main-column.left-column { box-shadow: inset -1px 0 0 rgba(255, 255, 255, .07) !important; }
+${L} .main-column.right-column { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .07) !important; }
 
 /* Górna i dolna belka: ten sam grafit co kolumny, od mapy oddzielony jedną cienką linią. */
 ${L} .positioner.top .bg,
 ${L} .positioner.bottom .bg { background: var(--g-chrome) !important; }
-${L} .positioner.top .bg { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .06), 0 8px 22px rgba(0, 0, 0, .35) !important; }
-${L} .positioner.bottom .bg { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 -8px 22px rgba(0, 0, 0, .35) !important; }
+${L} .positioner.top .bg { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .06) !important; }
+${L} .positioner.bottom .bg { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08) !important; }
 /* Występ pod dodatkowym (drugim) rzędem widgetów. Grafika gry ma stałe pole 437×109 px, większe niż sam występ,
    więc ją chowamy i rysujemy występ od paska widgetów: tuż nad nim, do krawędzi ekranu, w dół do belki
    (pasek stoi 50 px nad dołem, belka ma 60 px), z zaokrąglonym rogiem i wklęsłym przejściem w belkę jak w grze.
@@ -183,7 +171,6 @@ ${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additiona
     top: -6px;
     bottom: -10px;
     background: var(--g-chrome);
-    box-shadow: 0 -8px 22px rgba(0, 0, 0, .3);
 }
 ${L} .main-buttons-container.bottom-left-additional:has(.widget-button)::before { left: -3px; right: -6px; border-top-right-radius: 14px; }
 ${L} .main-buttons-container.bottom-right-additional:has(.widget-button)::before { right: -3px; left: -6px; border-top-left-radius: 14px; }
@@ -845,12 +832,12 @@ ${P} .scroll-wrapper.menu-wrapper .option[blockclick=true] { background: transpa
 /* ================= dymki (kolor ramki = typ/rzadkość z gry, zostaje) ================= */
 /* Obwódka 1 px: kolor rzadkości przedmiotu z gry (data-item-type), pozostałe dymki szara linia. */
 ${P} .tip-wrapper { border-radius: var(--g-r) !important; }
-${P} .tip-wrapper:not(.own) { box-shadow: 0 0 0 1px var(--g-edge-strong), 0 8px 20px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=heroic], [data-item-type=t-her]) { box-shadow: 0 0 0 1px #38b8eb, 0 8px 20px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { box-shadow: 0 0 0 1px #ff59af, 0 8px 20px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00, 0 8px 20px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400, 0 8px 20px rgba(0, 0, 0, .45) !important; }
-${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646, 0 8px 20px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:not(.own) { box-shadow: 0 0 0 1px var(--g-edge-strong), 0 4px 10px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=heroic], [data-item-type=t-her]) { box-shadow: 0 0 0 1px #38b8eb, 0 4px 10px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { box-shadow: 0 0 0 1px #ff59af, 0 4px 10px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00, 0 4px 10px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400, 0 4px 10px rgba(0, 0, 0, .45) !important; }
+${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646, 0 4px 10px rgba(0, 0, 0, .45) !important; }
 ${P} .tip-wrapper .content {
     box-shadow: none !important;
     background: var(--g-glare), var(--g-glass-strong) !important;
