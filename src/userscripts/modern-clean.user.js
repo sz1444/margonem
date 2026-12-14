@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      7.2
+// @version      7.3
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -226,25 +226,11 @@ ${P} .layer.interface-layer .positioner.top .hud-container { background: none !i
 ${P} .layer.interface-layer .positioner.top .hud-container > :is(.btn-min, .map_ball, .hero-data, .map-data, .world-name, .gold-tip, .credits-tip,
     .herogold, .herogold-difference, .herocredits, .herocredits-difference) { display: none !important; }
 
-/* Karta HUD-u (tło pod wierszami): jak karta statystyk obok, wiersze w niej jako wgłębienia bez obwódek. */
-${P} .classic-interface .right-column.main-column .character_wrapper::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 11px;
-    width: 238px;
-    height: 114px;
-    border-radius: var(--g-r);
-    background: var(--g-card-bg);
-    box-shadow: var(--g-card-edge);
-    pointer-events: none;
-    z-index: 1;
-}
-/* Karty statystyk i torby: to samo szkło z ramką co karta HUD-u. */
+/* Karty statystyk i torby: szkło z ramką i zaokrągleniem jak w oknach. */
 ${P} .main-column :is(.stats-wrapper, .inventory-grid-bg) {
     background: var(--g-card-bg) !important;
     border-color: transparent !important;
-    border-radius: var(--g-r) !important;
+    border-radius: var(--g-r-lg) !important;
     box-shadow: var(--g-card-edge) !important;
     outline: none !important;
 }
@@ -264,11 +250,11 @@ ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-n
     box-shadow: none !important;
     outline: none !important;
 }
-/* Pola w karcie: bez osobnego koloru tła, tylko cienka ramka. */
+/* Pola HUD-u: bez tła, tylko cienka ramka; zaokrąglenie jak pola w oknach. */
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-light-mode, .location-cords-light-mode,
     .stats-light-mode .stats-list li) {
     height: 20px;
-    border-radius: var(--g-r-xs);
+    border-radius: var(--g-r-sm);
     background: transparent !important;
     box-shadow: inset 0 0 0 1px var(--g-edge) !important;
 }
@@ -281,7 +267,7 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name { display: flex; overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-weight: 500; }
-${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: 8px; background: transparent !important; box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45) !important; }
+${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: var(--g-r-sm); background: transparent !important; box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45) !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Rząd 2: paski HP i doświadczenia. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
