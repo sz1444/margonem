@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.6
+// @version      8.7
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -951,6 +951,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
 
     // Widgety bez obrazka w tle (tylko gradient koloru gry) dostają data-mcl-wb="1" (atrybut, bo klasy gra nadpisuje), a CSS podmienia im gradient na tło motywu.
     // Sprawdzamy każdy widget raz, zanim motyw go zmieni; widgety dodatków z ikoną w tle (url) zostają bez zmian.
+    // Gra dokłada i przerysowuje widgety także później, więc nowe (bez atrybutu) sprawdzamy co sekundę.
     const markWidgets = () => document.querySelectorAll('.widget-button:not([data-mcl-wb])').forEach((b) => {
         b.dataset.mclWb = (getComputedStyle(b).backgroundImage || '').includes('url(') ? '0' : '1';
     });
@@ -1108,7 +1109,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     };
     let ticks = 0;
     // Ping w HUD-zie prawej kolumny (zamiast wskaźnika na dole): wartość w ms i kolor wg poziomu opóźnienia gry (0–5).
-    // Raz na sekundę (przy okazji pasek widgetów); DOM zmieniamy tylko, gdy wartość się zmieni.
+    // Raz na sekundę (przy okazji nowe widgety i pasek widgetów); DOM zmieniamy tylko, gdy wartość się zmieni.
     const PING_COLORS = ['#30d158', '#30d158', '#ffd60a', '#ffd60a', '#ff453a', '#ff453a'];
     const ping = document.createElement('div');
     ping.className = 'mcl-ping';
@@ -1116,6 +1117,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     setInterval(() => {
         const E = window.Engine;
         if (!root.hasAttribute('data-mcl')) return;
+        markWidgets();
         markWidgetRows();
         if (!E || !E.getClientLagVal) return;
         if (!ping.isConnected) {
