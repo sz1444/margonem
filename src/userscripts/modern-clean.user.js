@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      9.1
+// @version      9.2
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -232,12 +232,12 @@ ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-n
     box-shadow: none !important;
     outline: none !important;
 }
-/* Pola HUD-u: bez tła, tylko cienka ramka; zaokrąglenie jak pola w oknach. */
+/* Pola HUD-u: jednakowe kafle (lekkie tło, cienka ramka, ostre rogi), równa siatka 170 + 52 px z odstępem 4 px. */
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-light-mode, .location-cords-light-mode,
     .mcl-ping, .stats-light-mode .stats-list li) {
     height: 20px;
     border-radius: var(--g-r-sm);
-    background: transparent !important;
+    background: var(--g-fill) !important;
     box-shadow: inset 0 0 0 1px var(--g-edge) !important;
 }
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-border, .world-wrapper-border, .stats-border) {
@@ -250,26 +250,26 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name { display: flex; overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-size: 12px; font-weight: 500; }
-${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: var(--g-r-sm); background: transparent !important; box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45) !important; }
-${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 6px; left: 191px; width: 52px; height: 20px; border-radius: var(--g-r-sm); background: rgba(48, 209, 88, .08) !important; box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45) !important; }
+${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 700; line-height: 20px; text-transform: uppercase; letter-spacing: .5px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Rząd 2: paski HP i doświadczenia. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { position: relative; top: 0; left: 0; width: 100%; height: 13px; margin: 0; border-radius: 7px; background: rgba(0, 0, 0, .3); overflow: hidden; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { height: 100%; border: 0 !important; border-radius: 7px; }
-/* HP i doświadczenie: płaski pasek, w ramce (ciemny pierścień i ciemna obwódka w kolorze paska). */
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { height: 12px; border-radius: 6px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { border-radius: 6px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .3); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { position: relative; top: 0; left: 0; width: 100%; height: 13px; margin: 0; border-radius: var(--g-r-xs); background: rgba(0, 0, 0, .3); overflow: hidden; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { height: 100%; border: 0 !important; border-radius: 0; }
+/* HP i doświadczenie: ostry, płaski pasek z jedną cienką ramką w kolorze paska (bez podwójnej obwódki „pigułki”). */
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { height: 12px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { box-shadow: none; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value { font-size: 10px !important; line-height: 12px !important; text-shadow: 0 1px 0 rgba(0, 0, 0, .9) !important; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { background: rgba(40, 4, 8, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b0f18; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { background: rgba(40, 4, 8, .7) !important; box-shadow: inset 0 0 0 1px rgba(212, 32, 51, .45); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner {
     background: #d42033 !important;
 }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { background: rgba(40, 26, 4, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b4508; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { background: rgba(40, 26, 4, .7) !important; box-shadow: inset 0 0 0 1px rgba(216, 148, 31, .45); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar .inner {
     background: #d8941f !important;
 }
 /* Wyczerpanie (gra dodaje klasę noexp): pasek doświadczenia szary. */
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp { box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #3a3b40; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp .inner {
     background: #6b6c72 !important;
 }
@@ -293,6 +293,11 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .stats-ligh
 ${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping { top: 92px; left: 191px; width: 52px; display: flex !important; align-items: center; justify-content: center; gap: 5px; color: var(--g-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g-ping, #63646c); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .cost-component .amount { color: #f5c542; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Ekwipunek: gra rysuje pod slotami obwódkę w kształcie krzyża z 4 warstw (od zewnątrz: ciemna, szara, jasnoszara,
+   ciemne wypełnienie). Przemalowujemy je na kolory motywu: ciemny pierścień, cienka ramka jak w kartach, tło karty. */
+${P} :is(.interface-element-equipment, .interface-element-equipment-with-additional-bag) .equipment-wrapper-outline .equipment-outline-1 { background: rgba(0, 0, 0, .85) !important; }
+${P} :is(.interface-element-equipment, .interface-element-equipment-with-additional-bag) .equipment-wrapper-outline .equipment-outline-2 { background: var(--g-edge-strong) !important; }
+${P} :is(.interface-element-equipment, .interface-element-equipment-with-additional-bag) .equipment-wrapper-outline :is(.equipment-outline-3, .equipment-outline-4) { background: var(--g-card-bg) !important; }
 /* Reszta kolumny niżej o wysokość karty. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .equipment-wrapper { top: 136px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-wrapper { top: 132px; }
