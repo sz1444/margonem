@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.8
+// @version      8.9
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -415,13 +415,19 @@ ${TA} .layer.interface-layer .positioner.top:hover { translate: 0 0; transition-
    dialog gra centruje przez translate: -50%, więc nasz translate by go przesunął). */
 ${BA} :is(.game-layer, .echh-layer) { bottom: 0 !important; }
 ${BA} .layer.interface-layer .main-column { bottom: 0 !important; }
-${BA} .layer.interface-layer .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab) { translate: 0 130px; transition: translate .2s ease .35s; }
+${BA} .layer.interface-layer .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 130px; transition: translate .2s ease .35s; }
+/* Schowana belka nie łapie kursora całym swoim prostokątem (zostawał nad dołem mapy i wysuwał belkę za wcześnie):
+   wysuwa ją tylko pas 8 px na samej krawędzi ekranu i zakładka. Elementy belki dalej reagują na kursor. */
+.mcl-bar-edge { display: none; }
+${BA} .layer.interface-layer .positioner.bottom { pointer-events: none !important; }
+${BA} .layer.interface-layer .positioner.bottom > :not(.bg-additional-widget-left, .bg-additional-widget-right) { pointer-events: auto; }
+${BA} .layer.interface-layer .positioner.bottom > .mcl-bar-edge { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 8px; }
 /* Najechanie na dialog albo okno walki (dzieci belki) nie wysuwa belki. Atrybut data-mcl-hot ustawia skrypt:
    selektor „ma najechane dziecko” Chromium sprawdza przy każdej zmianie elementu pod kursorem w całej grze. */
-${BA} .layer.interface-layer .positioner.bottom[data-mcl-hot] > :not(.battle-controller, .dialogue-window, .mcl-bar-tab) { translate: 0 0; transition-delay: 0s; }
+${BA} .layer.interface-layer .positioner.bottom[data-mcl-hot] > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 0; transition-delay: 0s; }
 /* Tryb edycji widgetów: obie belki zawsze wysunięte, żeby było widać i przeciągać widgety. */
 ${TA} .layer.interface-layer.widget-edit-mode .positioner.top,
-${BA} .layer.interface-layer.widget-edit-mode .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab) { translate: 0 0 !important; transition-delay: 0s !important; }
+${BA} .layer.interface-layer.widget-edit-mode .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 0 !important; transition-delay: 0s !important; }
 /* Okno walki stoi w grze 45 px nad dołem (nachodzi na belkę); bez belki wisiałoby nad mapą, więc dosuwamy je do krawędzi ekranu. */
 ${BA} .layer.interface-layer .positioner.bottom > .battle-controller { bottom: 0 !important; }
 
@@ -967,7 +973,13 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
                 setBar(bar, read(BARS[bar], 'pin') === 'auto' ? 'pin' : 'auto');
             });
             pos.appendChild(tab);
-            if (bar === 'bottom') watchBottomHover(pos);
+            if (bar === 'bottom') {
+                // Cienki pas na samej dolnej krawędzi ekranu: wysuwa schowaną belkę (sam prostokąt belki już nie).
+                const edge = document.createElement('div');
+                edge.className = 'mcl-bar-edge';
+                pos.appendChild(edge);
+                watchBottomHover(pos);
+            }
         });
     };
     // Dolna chowana belka wysuwa się po najechaniu, ale nie nad oknem walki i dialogiem z NPC (też siedzą w belce).
