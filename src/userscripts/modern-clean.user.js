@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.4
+// @version      8.5
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -153,29 +153,30 @@ ${L} .positioner.bottom .bg { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08)
 /* Występ pod dodatkowym (drugim) rzędem widgetów. Grafika gry ma stałe pole 437×109 px, większe niż sam występ,
    więc ją chowamy i rysujemy występ od paska widgetów: tuż nad nim, do krawędzi ekranu, w dół do belki
    (pasek stoi 50 px nad dołem, belka ma 60 px), z zaokrąglonym rogiem i wklęsłym przejściem w belkę jak w grze.
-   Tylko gdy w pasku jest jakiś widget; pozycje widgetów się nie zmieniają. */
+   Tylko gdy w pasku jest jakiś widget: atrybut data-mcl-w ustawia skrypt, bo selektor „ma dziecko” Chromium
+   (Chrome, Opera, Brave) sprawdza od nowa przy każdej zmianie w pasku. Pozycje widgetów się nie zmieniają. */
 ${L} .positioner.bottom :is(.bg-additional-widget-left, .bg-additional-widget-right) { background: none !important; }
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button) { isolation: isolate; }
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::before,
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::after {
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"] { isolation: isolate; }
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::before,
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::after {
     content: "";
     position: absolute;
     z-index: -1;
     pointer-events: none;
 }
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::before {
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::before {
     top: -6px;
     bottom: -10px;
     background: var(--g-chrome);
 }
-${L} .main-buttons-container.bottom-left-additional:has(.widget-button)::before { left: -3px; right: -6px; border-top-right-radius: 14px; }
-${L} .main-buttons-container.bottom-right-additional:has(.widget-button)::before { right: -3px; left: -6px; border-top-left-radius: 14px; }
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::after { bottom: -10px; width: 14px; height: 14px; }
-${L} .main-buttons-container.bottom-left-additional:has(.widget-button)::after {
+${L} .main-buttons-container.bottom-left-additional[data-mcl-w="1"]::before { left: -3px; right: -6px; border-top-right-radius: 14px; }
+${L} .main-buttons-container.bottom-right-additional[data-mcl-w="1"]::before { right: -3px; left: -6px; border-top-left-radius: 14px; }
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::after { bottom: -10px; width: 14px; height: 14px; }
+${L} .main-buttons-container.bottom-left-additional[data-mcl-w="1"]::after {
     left: calc(100% + 6px);
     background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--g-chrome) 14px);
 }
-${L} .main-buttons-container.bottom-right-additional:has(.widget-button)::after {
+${L} .main-buttons-container.bottom-right-additional[data-mcl-w="1"]::after {
     right: calc(100% + 6px);
     background: radial-gradient(circle at 0 0, transparent 13.5px, var(--g-chrome) 14px);
 }
@@ -415,8 +416,9 @@ ${TA} .layer.interface-layer .positioner.top:hover { translate: 0 0; transition-
 ${BA} :is(.game-layer, .echh-layer) { bottom: 0 !important; }
 ${BA} .layer.interface-layer .main-column { bottom: 0 !important; }
 ${BA} .layer.interface-layer .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab) { translate: 0 130px; transition: translate .2s ease .35s; }
-/* Najechanie na dialog albo okno walki (dzieci belki) nie wysuwa belki. */
-${BA} .layer.interface-layer .positioner.bottom:hover:not(:has(> :is(.battle-controller, .dialogue-window):hover)) > :not(.battle-controller, .dialogue-window, .mcl-bar-tab) { translate: 0 0; transition-delay: 0s; }
+/* Najechanie na dialog albo okno walki (dzieci belki) nie wysuwa belki. Atrybut data-mcl-hot ustawia skrypt:
+   selektor „ma najechane dziecko” Chromium sprawdza przy każdej zmianie elementu pod kursorem w całej grze. */
+${BA} .layer.interface-layer .positioner.bottom[data-mcl-hot] > :not(.battle-controller, .dialogue-window, .mcl-bar-tab) { translate: 0 0; transition-delay: 0s; }
 /* Tryb edycji widgetów: obie belki zawsze wysunięte, żeby było widać i przeciągać widgety. */
 ${TA} .layer.interface-layer.widget-edit-mode .positioner.top,
 ${BA} .layer.interface-layer.widget-edit-mode .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab) { translate: 0 0 !important; transition-delay: 0s !important; }
@@ -966,8 +968,28 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
                 setBar(bar, read(BARS[bar], 'pin') === 'auto' ? 'pin' : 'auto');
             });
             pos.appendChild(tab);
+            if (bar === 'bottom') watchBottomHover(pos);
         });
     };
+    // Dolna chowana belka wysuwa się po najechaniu, ale nie nad oknem walki i dialogiem z NPC (też siedzą w belce).
+    // mouseover/mouseout lecą tylko przy zmianie elementu pod kursorem, a atrybut zmieniamy tylko przy zmianie stanu.
+    const watchBottomHover = (pos) => {
+        const setHot = (on) => {
+            if (on !== pos.hasAttribute('data-mcl-hot')) pos.toggleAttribute('data-mcl-hot', on);
+        };
+        pos.addEventListener('mouseover', (e) => {
+            const skip = e.target.closest('.battle-controller, .dialogue-window');
+            setHot(!(skip && skip.parentNode === pos));
+        });
+        pos.addEventListener('mouseout', (e) => {
+            if (!pos.contains(e.relatedTarget)) setHot(false);
+        });
+    };
+    // Występ pod drugim rzędem widgetów: data-mcl-w="1", gdy w pasku jest widget (sprawdzane raz na sekundę).
+    const markWidgetRows = () => document.querySelectorAll('.layer.interface-layer .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)').forEach((c) => {
+        const v = c.querySelector('.widget-button') ? '1' : '0';
+        if (c.dataset.mclW !== v) c.dataset.mclW = v;
+    });
     // Gra liczy rozmiar mapy przy starcie; gdy belki są schowane, przeliczamy go raz po załadowaniu.
     window.addEventListener('load', () => setTimeout(relayout, 1500));
 
@@ -1075,19 +1097,22 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     const setup = () => {
         if (!root.hasAttribute('data-mcl')) return;
         markWidgets();
+        markWidgetRows();
         ensureBarTabs();
         ensureGear();
     };
     let ticks = 0;
     // Ping w HUD-zie prawej kolumny (zamiast wskaźnika na dole): wartość w ms i kolor wg poziomu opóźnienia gry (0–5).
-    // Raz na sekundę; DOM zmieniamy tylko, gdy wartość się zmieni.
+    // Raz na sekundę (przy okazji pasek widgetów); DOM zmieniamy tylko, gdy wartość się zmieni.
     const PING_COLORS = ['#30d158', '#30d158', '#ffd60a', '#ffd60a', '#ff453a', '#ff453a'];
     const ping = document.createElement('div');
     ping.className = 'mcl-ping';
     let pingColor = '';
     setInterval(() => {
         const E = window.Engine;
-        if (!root.hasAttribute('data-mcl') || !E || !E.getClientLagVal) return;
+        if (!root.hasAttribute('data-mcl')) return;
+        markWidgetRows();
+        if (!E || !E.getClientLagVal) return;
         if (!ping.isConnected) {
             const wrap = document.querySelector('.right-column.main-column .character_wrapper');
             if (!wrap) return;
