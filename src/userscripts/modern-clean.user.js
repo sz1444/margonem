@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.5
+// @version      8.6
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -428,7 +428,9 @@ ${BA} .layer.interface-layer .positioner.bottom > .battle-controller { bottom: 0
 /* ================= czat (tylko kontener gry) ================= */
 ${P} .new-chat-window { background: var(--g-chrome) !important; color: var(--g-text) !important; }
 ${P} .new-chat-window .chat-message-wrapper { border-color: var(--g-hairline) !important; box-shadow: none !important; }
-${P} .new-chat-message:nth-of-type(2n+2) { background: rgba(255, 255, 255, .025) !important; }
+/* Przewijana lista wiadomości z pełnym tłem (jak dziennik walki), a bez pasków co drugą wiadomość: gra usuwa
+   najstarszą wiadomość przy każdej nowej, więc „co druga” przestawiała się w całym czacie i Chromium malował go od nowa. */
+${P} .new-chat-window .chat-message-wrapper .scroll-pane { background: var(--g-chrome) !important; }
 ${P} .new-chat-message:hover { background-color: rgba(255, 255, 255, .05) !important; }
 /* Zmiana mapy: cichy separator zamiast jasnej linii. */
 ${P} .new-chat-message.wrapper-special-style-7 { border-bottom-color: var(--g-hairline) !important; }
@@ -901,7 +903,10 @@ ${P} .battle-controller .graphics .battle-border {
 }
 ${P} .battle-controller .graphics .column-separator { background: var(--g-hairline) !important; }
 ${P} .battle-controller :is(.pool-timer-wrapper, .battle-watch, .nick, .level) { color: var(--g-text) !important; text-shadow: none !important; }
-${P} .battle-controller .battle-content :is(.left-column, .right-column) .scroll-pane { background: transparent; }
+/* Pola z przewijaniem (dziennik walki, listy walczących) mają pełny kolor tła okna, nie przezroczysty: tylko wtedy
+   Chromium (Chrome, Opera, Brave) przewija je bez przemalowywania całej zawartości przy każdym nowym wpisie,
+   zwłaszcza na zwykłych monitorach (bez skalowania). Kolor ten sam co tło okna walki, więc wygląd się nie zmienia. */
+${P} .battle-controller .battle-content :is(.left-column, .right-column) .scroll-pane { background: var(--g-glass-strong) !important; }
 ${P} .battle-msg { border-bottom-color: var(--g-hairline) !important; }
 /* Kolory wpisów w dzienniku walki jednolite (bez gradientu w każdym wpisie). */
 ${P} .battle-msg.attack { background: rgba(48, 209, 88, .1) !important; }
@@ -909,7 +914,7 @@ ${P} .battle-msg.attack2 { background: rgba(255, 69, 58, .11) !important; }
 ${P} .battle-msg.neu { background: rgba(255, 159, 10, .09) !important; }
 ${P} .battle-msg.txt { background: transparent !important; color: var(--g-text) !important; }
 ${P} .turn-prediction__item:first-child { border-color: var(--g-accent) !important; border-radius: var(--g-r-sm) !important; background: var(--g-accent-soft); }
-${P} .turn-prediction__item:not(:first-child)::after { background-image: linear-gradient(90deg, transparent, var(--g-hairline), transparent) !important; }
+${P} .turn-prediction__item:not(:first-child)::after { background: var(--g-hairline) !important; }
 
 /* ================= mapa świata ================= */
 ${P} .mini-map .one-location-on-list { color: var(--g-muted) !important; }
