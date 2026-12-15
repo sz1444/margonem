@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.9
+// @version      9.1
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -72,48 +72,49 @@
 
     const CSS = `
 html[data-mcl="1"] {
-    /* Rama interfejsu (kolumny i belki) to jeden pełny, chłodny grafit; szkło tylko na elementach nad mapą. */
-    --g-chrome: #16171b;
-    --g-chrome-2: #1d1e23;
-    /* Szkło w pełni kryjące: półprzezroczyste okno nad mapą trzeba mieszać z nią co klatkę (zwłaszcza bez akceleracji GPU). */
-    --g-glass: #151619;
-    --g-glass-strong: #121316;
-    /* Kontrast: wypełnienia, wgłębienia i krawędzie na tyle mocne, żeby sekcje i pola były od siebie wyraźnie oddzielone. */
-    --g-fill: rgba(255, 255, 255, .07);
-    --g-fill-2: rgba(255, 255, 255, .11);
-    --g-fill-3: rgba(255, 255, 255, .17);
-    --g-well: rgba(0, 0, 0, .34);
-    --g-edge: rgba(255, 255, 255, .15);
-    --g-edge-strong: rgba(255, 255, 255, .24);
-    --g-hairline: rgba(255, 255, 255, .10);
-    --g-text: #f2f2f5;
-    --g-muted: #b4b5bc;
-    --g-faint: #7c7d85;
-    /* Akcent: przygaszony, ciemny stalowy niebieski, żeby nie odstawał od grafitu ramy. */
-    --g-accent: #46597a;
+    /* Styl taktyczny (jak menu nowoczesnych gier akcji): prawie czarne, neutralne panele, ostre rogi, cienkie ramki
+       1 px i jeden mocny kolor akcentu. Rama interfejsu (kolumny i belki) to jeden pełny kolor. */
+    --g-chrome: #0f1011;
+    --g-chrome-2: #17181a;
+    /* Okna w pełni kryjące: półprzezroczyste okno nad mapą trzeba mieszać z nią co klatkę (zwłaszcza bez akceleracji GPU). */
+    --g-glass: #121315;
+    --g-glass-strong: #0e0f11;
+    --g-fill: rgba(255, 255, 255, .045);
+    --g-fill-2: rgba(255, 255, 255, .08);
+    --g-fill-3: rgba(255, 255, 255, .13);
+    --g-well: rgba(0, 0, 0, .45);
+    --g-edge: rgba(255, 255, 255, .14);
+    --g-edge-strong: rgba(255, 255, 255, .26);
+    --g-hairline: rgba(255, 255, 255, .08);
+    --g-text: #e9e9e6;
+    --g-muted: #9d9fa3;
+    --g-faint: #696b70;
+    /* Akcent (żółty albo zielony, wybór w panelu motywu: skrypt nadpisuje --g-accent na <html>). Tekst na tle akcentu ciemny. */
+    --g-accent: #f2b705;
+    --g-on-accent: #101010;
     --g-accent-soft: color-mix(in srgb, var(--g-accent) 22%, transparent);
     --g-accent-line: color-mix(in srgb, var(--g-accent) 60%, transparent);
     /* Czcionka gry: szersza systemowa zawijała napisy, bo gra liczy szerokości okien pod Arimo. */
     --g-font: Arimo, Calibri, Segoe, "Segoe UI", Optima, Arial, sans-serif;
-    /* Jedna skala zaokrągleń: 6 / 8 / 12 / 16 px, mnożona przez --g-rk (ustawienie „Zaokrąglenia” w panelu). */
+    /* Ostre rogi: skala 2 / 2 / 3 / 4 px, mnożona przez --g-rk (ustawienie „Zaokrąglenia” w panelu). */
     --g-rk: 1;
-    --g-r-xs: calc(6px * var(--g-rk));
-    --g-r-sm: calc(8px * var(--g-rk));
-    --g-r: calc(12px * var(--g-rk));
-    --g-r-lg: calc(16px * var(--g-rk));
+    --g-r-xs: calc(2px * var(--g-rk));
+    --g-r-sm: calc(2px * var(--g-rk));
+    --g-r: calc(3px * var(--g-rk));
+    --g-r-lg: calc(4px * var(--g-rk));
     --g-shadow: 0 0 #0000;
     /* Ramka okien nad mapą: jasna krawędź w środku i ciemny pierścień na zewnątrz, widoczna na jasnej i ciemnej mapie. */
-    --g-ring: 0 0 0 1px rgba(0, 0, 0, .6);
+    --g-ring: 0 0 0 1px rgba(0, 0, 0, .85);
     /* Głębia: światło pada z góry. Wypukłe elementy mają jaśniejszą górę i cień pod spodem, wklęsłe cień w środku. */
     /* Wydajność: płasko. Gradienty i stosy cieni na przyciskach, widgetach i slotach przeglądarka maluje od nowa
        przy każdej zmianie w nich (cooldowny, liczniki, timery), więc zostaje jeden kolor i jedna linia 1 px. */
     --g-raise: none;
     --g-bevel: 0 0 #0000;
     --g-drop: 0 0 #0000;
-    --g-sunk: inset 0 0 0 1px rgba(255, 255, 255, .08);
+    --g-sunk: inset 0 0 0 1px rgba(255, 255, 255, .1);
     --g-sheen: none;
     /* Cienkie szkło (małe pływające panele): odblask u góry i jasny brzeg. */
-    --g-glass-thin: #1c1d22;
+    --g-glass-thin: #151618;
     --g-glare: none;
     --g-glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .13);
     /* Karta w kolumnie: szkło i ramka jak w oknach (jasna krawędź, ciemny pierścień, cień). */
@@ -194,7 +195,7 @@ ${P} .btn-min {
     font-family: var(--g-font);
     font-weight: 500;
 }
-${P} .btn-min:not(.disabled):hover { background: var(--g-accent) !important; color: #fff !important; }
+${P} .btn-min:not(.disabled):hover { background: var(--g-accent) !important; color: var(--g-on-accent) !important; }
 
 /* ================= HUD w prawej kolumnie ================= */
 /* Nad ekwipunkiem, w kafelkach:  [nick][świat] / [HP, doświadczenie] / ● [mapa][współrzędne] / [złoto][smocze łzy][ping].
@@ -243,11 +244,12 @@ ${P} .classic-interface .right-column.main-column .character_wrapper :is(.locati
     background: none !important;
     box-shadow: none !important;
 }
-/* Rząd 1: nick (po lewej, poziom przygaszony) i świat jako zielona pigułka. */
-${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode { top: 6px; width: 150px; height: 20px; padding: 0 2px; color: #fff; font-size: 13px; font-weight: 700; line-height: 20px; overflow: hidden; }
+/* Rząd 1: nick (po lewej, poziom przygaszony) i świat jako zielona pigułka. Nick większy i grubszy: gracze mają po kilka
+   postaci i muszą od razu widzieć, na której są. Wysokość rzędu ta sama (20 px), więc układ kolumny się nie zmienia. */
+${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode { top: 6px; width: 150px; height: 20px; padding: 0 2px; color: #fff; font-size: 15px; font-weight: 800; line-height: 20px; overflow: hidden; text-shadow: 0 1px 0 rgba(0, 0, 0, .8); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name { display: flex; overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-weight: 500; }
+${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-size: 12px; font-weight: 500; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 8px; left: 191px; width: 52px; height: 16px; border-radius: var(--g-r-sm); background: transparent !important; box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45) !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Rząd 2: paski HP i doświadczenia. */
@@ -462,8 +464,10 @@ ${P} ${W} {
     color: var(--g-text) !important;
     border-image: none !important;
     border-color: transparent !important;
+    /* Pas tytułu (32 px) jaśniejszy od treści i oddzielony linią, jak nagłówki paneli w menu gier akcji. */
     background:
-        linear-gradient(var(--g-hairline), var(--g-hairline)) 0 32px / 100% 1px no-repeat,
+        linear-gradient(var(--g-edge), var(--g-edge)) 0 32px / 100% 1px no-repeat,
+        linear-gradient(var(--g-fill-2), var(--g-fill-2)) 0 0 / 100% 32px no-repeat,
         var(--g-glass-strong) !important;
     background-origin: border-box !important;
     border-radius: var(--g-r-lg) !important;
@@ -494,6 +498,8 @@ ${P} ${W} .header-label-positioner .header-label .text {
     color: var(--g-text) !important;
     font-family: var(--g-font) !important;
     font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
     text-shadow: none !important;
 }
 
@@ -501,8 +507,8 @@ ${P} ${W} .header-label-positioner .header-label .text {
 ${P} ${W} .close-button-corner-decor { background: none !important; }
 ${P} .close-button-corner-decor .close-button {
     background: ${CLOSE_ICON} 50% 50% / 10px 10px no-repeat, var(--g-raise), var(--g-fill-2) !important;
-    border-radius: 50% !important;
-    box-shadow: inset 0 0 0 1px var(--g-hairline), var(--g-bevel), var(--g-drop) !important;
+    border-radius: var(--g-r-xs) !important;
+    box-shadow: inset 0 0 0 1px var(--g-edge), var(--g-bevel), var(--g-drop) !important;
 }
 ${P} .close-button-corner-decor .close-button:hover { background-color: #ff453a !important; }
 
@@ -613,13 +619,14 @@ ${P} .divide-list-group .card-graphic {
     background: transparent !important;
     box-shadow: none !important;
 }
-${P} .divide-list-group .label { color: var(--g-muted) !important; font: 600 11px var(--g-font); text-transform: uppercase; letter-spacing: .6px; text-shadow: none; }
+${P} .divide-list-group .label { color: var(--g-muted) !important; font: 700 11px var(--g-font); text-transform: uppercase; letter-spacing: 1px; text-shadow: none; }
 ${P} .divide-list-group .amount { color: var(--g-faint) !important; }
 ${P} .one-item-on-divide-list { border-bottom-color: var(--g-hairline) !important; background: transparent; }
 ${P} .one-item-on-divide-list .name-wrapper { color: var(--g-text) !important; font-family: var(--g-font); }
 ${P} .one-item-on-divide-list:not(.disabled):not(.active):hover { background: var(--g-fill) !important; }
-${P} .one-item-on-divide-list.active { background: var(--g-accent) !important; }
-${P} .one-item-on-divide-list.active .name-wrapper { color: #fff !important; font-weight: 600; }
+/* Wybrana pozycja: jaśniejszy wiersz z paskiem akcentu z lewej. */
+${P} .one-item-on-divide-list.active { background: var(--g-fill-2) !important; box-shadow: inset 3px 0 0 var(--g-accent); }
+${P} .one-item-on-divide-list.active .name-wrapper { color: var(--g-accent) !important; font-weight: 600; }
 ${P} .one-item-on-divide-list.disabled { background: transparent !important; }
 ${P} .one-item-on-divide-list.disabled .name-wrapper { color: var(--g-faint) !important; }
 ${P} .one-item-on-divide-list.enabled .name-wrapper { color: #30d158 !important; }
@@ -637,7 +644,7 @@ ${P} .drop-down-menu-section .content-wrapper .item-category-wrapper .drop-down-
     color: var(--g-muted) !important;
 }
 ${P} .drop-down-menu-section .content-wrapper .item-category-wrapper .drop-down-menu-item:hover { background: var(--g-fill-2) !important; color: var(--g-text) !important; }
-${P} .drop-down-menu-section .content-wrapper .item-category-wrapper .drop-down-menu-item.selected { background: var(--g-accent) !important; color: #fff !important; }
+${P} .drop-down-menu-section .content-wrapper .item-category-wrapper .drop-down-menu-item.selected { background: var(--g-fill-2) !important; color: var(--g-accent) !important; box-shadow: inset 0 0 0 1px var(--g-accent-line) !important; }
 
 ${P} .interface-element-table-3 td { border-color: var(--g-hairline) !important; }
 ${P} .interface-element-table-3 .table-header-tr td,
@@ -665,7 +672,7 @@ ${P} :is(.interface-element-one-item-slot-background-to-repeat, .interface-eleme
     border-radius: var(--g-r-xs) !important;
 }
 /* Pole przedmiotu pod kursorem lekko się rozświetla (ikona i rzadkość zostają z gry). */
-${P} .interface-element-one-item-slot-2:hover { background: var(--g-fill-2) !important; box-shadow: var(--g-sunk), inset 0 0 0 1px var(--g-accent-line) !important; }
+${P} .interface-element-one-item-slot-2:hover { background: var(--g-fill-2) !important; box-shadow: inset 0 0 0 1px var(--g-accent) !important; }
 /* Siatka toreb i sklepu: przedmioty co 33 px, linia w 1-pikselowym odstępie między nimi. */
 ${P} .interface-element-item-slot-grid-stretch,
 ${P} .shop-wrapper .shop-content .shop-items.scrollable .scroll-pane {
@@ -690,19 +697,19 @@ ${P} .tabs-nav .card {
 }
 ${P} .tabs-nav .card:not(.disabled):not(.active):hover { background: var(--g-fill) !important; color: var(--g-text) !important; }
 ${P} .tabs-nav .card.active {
-    background: var(--g-raise), var(--g-fill-2) !important;
-    color: var(--g-text) !important;
-    font-weight: 600 !important;
-    box-shadow: inset 0 0 0 1px var(--g-hairline), var(--g-bevel), var(--g-drop) !important;
+    background: var(--g-fill) !important;
+    color: var(--g-accent) !important;
+    font-weight: 700 !important;
+    box-shadow: inset 0 -2px 0 var(--g-accent) !important;
 }
 
 /* ================= przyciski ================= */
 /* Rozmiary zostają z gry; przycisk to „pigułka” na ciemnym spodzie (czytelna na jasnym tle), kolor wariantu jako odcień, połysk u góry. */
 ${P} .button {
     --g-btn: var(--g-fill-2);
-    --g-btn-base: rgba(18, 19, 23, .88);
+    --g-btn-base: rgba(16, 17, 19, .92);
     border-color: transparent !important;
-    box-shadow: inset 0 0 0 1px var(--g-hairline), var(--g-bevel), var(--g-drop) !important;
+    box-shadow: inset 0 0 0 1px var(--g-edge), var(--g-bevel), var(--g-drop) !important;
     color: #fff !important;
 }
 ${P} .button {
@@ -714,21 +721,21 @@ ${P} .button::before { box-shadow: none !important; background: none !important;
 ${P} .button .label { text-shadow: none !important; }
 
 /* Zielony to w grze zwykły przycisk, więc jest neutralny; kolor dostają tylko przyciski, które coś znaczą. */
-${P} .button.green { --g-btn: rgba(255, 255, 255, .085); }
+${P} .button.green { --g-btn: rgba(255, 255, 255, .06); }
 ${P} .button.red { --g-btn: rgba(232, 76, 76, .28); }
-${P} .button.blue { --g-btn: color-mix(in srgb, var(--g-accent) 70%, transparent); }
+${P} .button.blue { --g-btn: rgba(70, 120, 190, .35); }
 ${P} .button:is(.purple, .violet, .blink-violet) { --g-btn: rgba(160, 110, 230, .3); }
 ${P} .button.orange { --g-btn: rgba(240, 160, 50, .28); }
 
 ${P} .button:not(.disabled):not(.no-hover):hover { background-color: var(--g-fill-3) !important; }
-${P} .button:is(.active, .pressed, .is-active) { box-shadow: inset 0 0 0 1.5px var(--g-accent), var(--g-sunk) !important; }
+${P} .button:is(.active, .pressed, .is-active) { box-shadow: inset 0 0 0 1px var(--g-accent) !important; color: var(--g-accent) !important; }
 
 /* Widgety: kolor i obwódka z motywu, ale background-image zostaje (gra i dodatki rysują w nim ikony). */
 ${P} .widget-button {
-    background-color: #24252b !important;
+    background-color: #1a1b1d !important;
     border-color: transparent !important;
     border-radius: var(--g-r) !important;
-    box-shadow: inset 0 0 0 1px var(--g-hairline), var(--g-bevel), var(--g-drop) !important;
+    box-shadow: inset 0 0 0 1px var(--g-edge), var(--g-bevel), var(--g-drop) !important;
 }
 ${P} .widget-button::before { box-shadow: none !important; }
 /* Kolor gry (zielony, czerwony itd. i ciemny po najechaniu) to gradient w background-image: zdejmujemy go zawsze, tak że
@@ -739,7 +746,7 @@ ${P} .widget-button.blue { background-color: #232b3a !important; }
 ${P} .widget-button:is(.purple, .violet, .blink-violet) { background-color: #2f2639 !important; }
 ${P} .widget-button.orange { background-color: #3a3024 !important; }
 
-${P} .widget-button.window-is-open { box-shadow: inset 0 0 0 1px var(--g-edge), var(--g-sunk) !important; }
+${P} .widget-button.window-is-open { box-shadow: inset 0 0 0 1px var(--g-accent) !important; }
 
 /* Separatory łupów: gra rysuje je na czarno (pod pergamin), na szkle znikały. */
 ${P} .loot-window .info { border-color: var(--g-edge-strong) !important; }
@@ -1005,6 +1012,10 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     window.addEventListener('load', () => setTimeout(relayout, 1500));
 
     // ===== ustawienia (panel) =====
+    const KEY_ACCENT = 'mcl_accent';
+    const ACCENTS = [['#f2b705', 'Żółty'], ['#8fd14f', 'Zielony'], ['#e9e9e6', 'Biały']];
+    const applyAccent = (c) => root.style.setProperty('--g-accent', c);
+    applyAccent(read(KEY_ACCENT, '#f2b705'));
     const KEY_RADIUS = 'mcl_radius';
     const RADII = [['0.5', 'Ostre'], ['1', 'Średnie'], ['1.5', 'Okrągłe']];
     const applyRadius = (k) => root.style.setProperty('--g-rk', k);
@@ -1037,6 +1048,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     function renderPanel() {
         if (!panel.classList.contains('open')) return;
         panel.innerHTML = '<div class="mcl-p-title">Glass UI</div>'
+            + row('Akcent', seg('accent', read(KEY_ACCENT, '#f2b705'), ACCENTS))
             + row('Zaokrąglenia', seg('radius', read(KEY_RADIUS, '1'), RADII))
             + '<div class="mcl-p-sep"></div>'
             + row('Górna belka', seg('top', read(BARS.top, 'pin'), PIN))
@@ -1077,6 +1089,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
         const k = b.dataset.k;
         const v = b.dataset.v;
         if (k === 'radius') { write(KEY_RADIUS, v); applyRadius(v); renderPanel(); }
+        else if (k === 'accent') { write(KEY_ACCENT, v); applyAccent(v); renderPanel(); }
         else if (k === 'top' || k === 'bottom') setBar(k, v);
         else if (k === 'off') setEnabled(false);
         if (panel.classList.contains('open')) placePanel();
