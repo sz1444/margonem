@@ -5,7 +5,7 @@ let tipEl = null;
 function getTooltip() {
     if (tipEl) return tipEl;
     tipEl = document.createElement('div');
-    tipEl.className = 'c-window border-window transparent';
+    tipEl.className = 'c-window border-window transparent tp-tip';
     tipEl.style.cssText = 'position: fixed; display: none; z-index: 100000; pointer-events: none;';
     tipEl.innerHTML = '<div class="border-image"></div><div class="content" style="position: relative; z-index: 2;"></div>';
     document.body.appendChild(tipEl);

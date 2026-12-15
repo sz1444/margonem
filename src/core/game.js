@@ -2,6 +2,12 @@ import { win } from './env.js';
 
 export const isNewInterface = () => typeof win.Engine !== 'undefined';
 
+/** Stary interfejs (SI): gra trzyma wybrany interfejs w ciasteczku „interface” (si / ni); bez ciasteczka — brak silnika NI. */
+export const isClassicInterface = () => {
+    const m = document.cookie.match(/(?:^|;\s*)interface=([^;]*)/);
+    return m ? m[1] === 'si' : !isNewInterface();
+};
+
 export function isGameReady() {
     const heroLoaded = win.Engine?.hero?.d?.id || win.hero?.id || win.g?.hero?.id;
     return !!heroLoaded && typeof win._g === 'function';

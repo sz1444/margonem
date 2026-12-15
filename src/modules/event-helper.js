@@ -1,6 +1,6 @@
 import { win } from '../core/env.js';
 import { injectStyle, isTypingTarget } from '../core/dom.js';
-import { getHeroName, getMapName, getMapPlayers, getClanId } from '../core/game.js';
+import { getHeroName, getMapName, getMapPlayers, getClanId, isClassicInterface } from '../core/game.js';
 import { loadJSON, saveJSON, loadFlag } from '../core/storage.js';
 import { getBossTimers } from '../core/lootlog.js';
 import { formatHMS, formatElapsed } from '../core/format.js';
@@ -76,6 +76,48 @@ const CSS = `
     .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
     .nav-btn.active { color: gold !important; }
     #minBtn { transition: transform 0.3s ease; }
+`;
+
+// Stary (klasyczny) interfejs, SI: okno było niewidoczne / pod elementami gry. Te style działają tylko z klasą mapsync-si,
+// którą okno dostaje na SI (ciasteczko gry interface=si, isClassicInterface); na NI wygląd zostaje z gry.
+const SI = '#mapSyncContainer.mapsync-si';
+const SI_CSS = `
+    ${SI} {
+        z-index: 400 !important; box-sizing: border-box;
+        background: rgba(18, 18, 20, .94); border: 1px solid #4a4a4f; border-radius: 6px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .6);
+        color: #eaeaea; font: 11px Verdana, Arial, sans-serif; text-align: left; overflow: hidden;
+    }
+    ${SI}[data-opacity-lvl="1"] { background: rgba(18, 18, 20, .82); }
+    ${SI}[data-opacity-lvl="2"] { background: rgba(18, 18, 20, .68); }
+    ${SI}[data-opacity-lvl="3"] { background: rgba(18, 18, 20, .52); }
+    ${SI}[data-opacity-lvl="4"] { background: rgba(18, 18, 20, .36); }
+    ${SI}[data-opacity-lvl="5"] { background: rgba(18, 18, 20, .2); }
+    ${SI} :is(.border-image, .left-decor, .right-decor, .draggable-window-element) { display: none; }
+    ${SI} .header-label-positioner {
+        position: absolute; top: 0; left: 0; right: 0; height: 28px;
+        border-bottom: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04);
+    }
+    ${SI} .header-label, ${SI} .header-label .text { height: 100%; }
+    ${SI} .header-label .text { padding: 0 30px; color: #fff; font-weight: bold; font-size: 11px; line-height: 28px; white-space: nowrap; overflow: hidden; }
+    ${SI} .close-button-corner-decor { position: absolute; top: 5px; right: 5px; z-index: 5; }
+    ${SI} .transparent-window-buttons-menu { position: absolute; top: 5px; left: 5px; z-index: 5; }
+    ${SI} :is(.close-button, .increase-opacity) {
+        display: block; width: 18px; height: 18px; padding: 0; margin: 0; box-sizing: border-box; cursor: pointer;
+        background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .15); border-radius: 4px;
+        color: #ddd; font: bold 12px/16px Arial, sans-serif; text-align: center;
+    }
+    ${SI} :is(.close-button, .increase-opacity):hover { background: rgba(255, 255, 255, .2); color: #fff; }
+    ${SI} .close-button .ie-icon-close::before { content: "×"; }
+    ${SI} .increase-opacity::before { content: "◐"; font-size: 11px; }
+    ${SI} button { font-family: inherit; color: inherit; }
+    ${SI} #tabsHeader { flex-wrap: wrap; }
+    ${SI} #tabsHeader .nav-btn { display: inline-flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 6px; cursor: pointer; font-size: 10px; border-radius: 3px; }
+    ${SI} .tw-list-item { background: rgba(255, 255, 255, .05); border-radius: 3px; }
+    ${SI} .tw-list-item:hover { background: rgba(255, 255, 255, .1); }
+    .tp-tip.mapsync-si-tip { box-sizing: border-box; background: rgba(18, 18, 20, .96); border: 1px solid #4a4a4f; border-radius: 6px; color: #eaeaea; font: 11px Verdana, Arial, sans-serif; }
+    .tp-tip.mapsync-si-tip .border-image { display: none; }
+    .tp-tip.mapsync-si-tip .tw-list-item { padding: 1px 3px; background: rgba(255, 255, 255, .05); border-radius: 3px; }
 `;
 
 const containerHtml = isMinimized => `
@@ -176,6 +218,11 @@ export default {
         container.dataset.prevHeight = savedSize.height && savedSize.height !== MIN_HEIGHT ? savedSize.height : DEFAULT_HEIGHT;
         container.style.cssText = `position: absolute; z-index: 19; display: block; left: ${savedPos.left}; top: ${savedPos.top}; width: ${savedSize.width}; height: ${isSavedMinimized ? MIN_HEIGHT : container.dataset.prevHeight};`;
         container.innerHTML = containerHtml(isSavedMinimized);
+        // Interfejs zmienia się tylko z przeładowaniem strony, więc sprawdzamy raz. Na razie tylko w wersji dev (/hub.js?mode=dev).
+        if (__HUB_DEV__ && isClassicInterface()) {
+            injectStyle(SI_CSS);
+            container.classList.add('mapsync-si');
+        }
         document.body.appendChild(container);
 
         const $ = sel => container.querySelector(sel);
@@ -532,6 +579,7 @@ export default {
                 };
                 row.onmouseenter = () => {
                     showTooltip(row, `<div>${rowTooltip(row)}</div>`);
+                    if (container.classList.contains('mapsync-si')) document.querySelector('.tp-tip')?.classList.add('mapsync-si-tip');
                 };
                 row.onmouseleave = hideTooltip;
 
