@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.7
+// @version      8.8
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -725,9 +725,9 @@ ${P} .widget-button {
     box-shadow: inset 0 0 0 1px var(--g-hairline), var(--g-bevel), var(--g-drop) !important;
 }
 ${P} .widget-button::before { box-shadow: none !important; }
-/* Kolor gry to gradient w background-image; dodatki wpisują tam ikonę (url), więc gradient zdejmujemy tylko
-   z widgetów bez obrazka w tle (skrypt oznacza je atrybutem data-mcl-wb). */
-${P} .widget-button[data-mcl-wb="1"] { background-image: var(--g-raise) !important; }
+/* Kolor gry (zielony, czerwony itd. i ciemny po najechaniu) to gradient w background-image: zdejmujemy go zawsze, tak że
+   widget wygląda jak po najechaniu. Dodatki wpisują w background-image swoją ikonę (url) w atrybucie style, więc te zostają. */
+${P} .widget-button:not([style*="url("]) { background-image: none !important; }
 ${P} .widget-button.red { background-color: #3a2427 !important; }
 ${P} .widget-button.blue { background-color: #232b3a !important; }
 ${P} .widget-button:is(.purple, .violet, .blink-violet) { background-color: #2f2639 !important; }
@@ -949,13 +949,6 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
 
     applyEnabled(read(KEY_ENABLED, '1') === '1');
 
-    // Widgety bez obrazka w tle (tylko gradient koloru gry) dostają data-mcl-wb="1" (atrybut, bo klasy gra nadpisuje), a CSS podmienia im gradient na tło motywu.
-    // Sprawdzamy każdy widget raz, zanim motyw go zmieni; widgety dodatków z ikoną w tle (url) zostają bez zmian.
-    // Gra dokłada i przerysowuje widgety także później, więc nowe (bez atrybutu) sprawdzamy co sekundę.
-    const markWidgets = () => document.querySelectorAll('.widget-button:not([data-mcl-wb])').forEach((b) => {
-        b.dataset.mclWb = (getComputedStyle(b).backgroundImage || '').includes('url(') ? '0' : '1';
-    });
-
     // Chowane belki: tryb każdej belki (pin = zawsze widoczna, auto = chowana) zapamiętany w localStorage.
     // Po zmianie gra musi przeliczyć rozmiar mapy, więc wysyłamy jej zdarzenie resize.
     const BARS = { top: 'mcl_bar_top', bottom: 'mcl_bar_bottom' };
@@ -1102,14 +1095,13 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     // wyłącza, a dalej tylko przy włączeniu motywu.
     const setup = () => {
         if (!root.hasAttribute('data-mcl')) return;
-        markWidgets();
         markWidgetRows();
         ensureBarTabs();
         ensureGear();
     };
     let ticks = 0;
     // Ping w HUD-zie prawej kolumny (zamiast wskaźnika na dole): wartość w ms i kolor wg poziomu opóźnienia gry (0–5).
-    // Raz na sekundę (przy okazji nowe widgety i pasek widgetów); DOM zmieniamy tylko, gdy wartość się zmieni.
+    // Raz na sekundę (przy okazji pasek widgetów); DOM zmieniamy tylko, gdy wartość się zmieni.
     const PING_COLORS = ['#30d158', '#30d158', '#ffd60a', '#ffd60a', '#ff453a', '#ff453a'];
     const ping = document.createElement('div');
     ping.className = 'mcl-ping';
@@ -1117,7 +1109,6 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     setInterval(() => {
         const E = window.Engine;
         if (!root.hasAttribute('data-mcl')) return;
-        markWidgets();
         markWidgetRows();
         if (!E || !E.getClientLagVal) return;
         if (!ping.isConnected) {
