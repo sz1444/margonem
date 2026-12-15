@@ -229,6 +229,23 @@
         }
         .hide-row { display: none !important; }
 
+        /* --- wybór herosów (ukrywanie kolumn) --- */
+        .boss-toggles { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .boss-toggle {
+            display: flex; align-items: center; gap: 4px;
+            padding: 2px 8px 2px 2px; border-radius: 999px; cursor: pointer; user-select: none;
+            background: var(--dc-bg-side); border: 1px solid var(--dc-border);
+            font-size: 11px; font-weight: 700; color: var(--dc-text-normal);
+        }
+        .boss-toggle img { width: 24px; height: 24px; object-fit: contain; }
+        .boss-toggle.off { opacity: .4; text-decoration: line-through; }
+        .boss-toggle:hover { border-color: var(--dc-blurple); }
+        #main-grid { --cols: 3; }
+        @media (min-width: 1024px) {
+            #main-grid { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+        }
+        .all-hidden { grid-column: 1 / -1; text-align: center; color: var(--dc-text-muted); font-size: 12px; padding: 40px 0; }
+
         /* --- logowanie --- */
         #login-screen { background: radial-gradient(800px 400px at 50% 30%, rgba(88, 101, 242, 0.18), transparent 70%), #08090b; }
         .login-card {
@@ -273,6 +290,7 @@
     <header class="dc-header shrink-0">
         <div class="brand">
             <h1 id="header-title">Event Heros Helper</h1>
+            <div id="boss-toggles" class="boss-toggles" title="Kliknij herosa, żeby go ukryć lub pokazać"></div>
         </div>
         <div class="header-tools">
             <label class="dc-switch-wrap">
@@ -298,7 +316,7 @@
         </div>
     </header>
     <main class="flex-grow p-3 overflow-hidden bg-transparent">
-        <div id="main-grid" class="grid grid-cols-1 lg:grid-cols-3 h-full gap-3"></div>
+        <div id="main-grid" class="grid grid-cols-1 h-full gap-3"></div>
     </main>
     <footer class="py-3 text-center">
         <span id="footer-text" class="text-[9px] font-bold uppercase tracking-widest">2026 &copy; By Groli</span>
@@ -312,6 +330,8 @@
         let cachedData = {};
         let socket = null;
         let sections = []; 
+        // Herosi ukryci przez gracza (id kolumn), zapamiętani w przeglądarce.
+        let hiddenBosses = JSON.parse(localStorage.getItem('groli_hiddenBosses') || '[]');
         let radarData = {}; // rowId mapy -> { players, ts } (obcy gracze widziani przez dodatek)
         const RADAR_TTL = 3 * 60 * 1000;
         async function init() {
@@ -355,10 +375,31 @@
             document.getElementById('login-screen').classList.remove('hidden');
             document.getElementById('dc-login-btn').onclick = () => { window.location.href = DISCORD_AUTH_URL; };
         }
+        function renderBossToggles() {
+            const box = document.getElementById('boss-toggles');
+            box.innerHTML = '';
+            sections.forEach(col => {
+                const chip = document.createElement('div');
+                chip.className = 'boss-toggle' + (hiddenBosses.includes(col.id) ? ' off' : '');
+                chip.title = col.boss_name;
+                chip.innerHTML = `<img src="${col.boss_gif}" alt="">${escapeHtml(col.boss_name.match(/\((.*?)\)/)?.[1] ?? col.id)}`;
+                chip.onclick = () => {
+                    hiddenBosses = hiddenBosses.includes(col.id) ? hiddenBosses.filter(id => id !== col.id) : [...hiddenBosses, col.id];
+                    localStorage.setItem('groli_hiddenBosses', JSON.stringify(hiddenBosses));
+                    renderStructure(sections);
+                    updateTimers();
+                };
+                box.appendChild(chip);
+            });
+        }
         function renderStructure(columns) {
+            renderBossToggles();
             const grid = document.getElementById('main-grid');
             grid.innerHTML = "";
-            columns.forEach(col => {
+            const visible = columns.filter(col => !hiddenBosses.includes(col.id));
+            grid.style.setProperty('--cols', Math.max(1, visible.length));
+            if (!visible.length) grid.innerHTML = '<div class="all-hidden">Wszyscy herosi ukryci. Kliknij herosa u góry, żeby go pokazać.</div>';
+            visible.forEach(col => {
                 const columnDiv = document.createElement('div');
                 columnDiv.className = "dc-column";
                 let itemsHtml = col.items.map(item => `

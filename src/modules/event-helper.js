@@ -18,6 +18,7 @@ const SIZE_KEY = 'mapSyncSize';
 const MINIMIZED_KEY = 'mapSyncIsMin';
 const OPACITY_KEY = 'mapSyncOpacityLvl';
 const TAB_KEY = 'mapSync_currentTab';
+const HIDDEN_KEY = 'mapSync_hiddenBosses';
 const ALERT_KEY = 'mapsync-userKey';
 const RADAR_TTL = 3 * 60 * 1000;
 const RADAR_RESEND = 15 * 1000;     // serwer trzyma raport 30 s
@@ -93,6 +94,7 @@ const containerHtml = isMinimized => `
             <div class="tab-content">
                 <div style="display: flex; gap: 3px; margin-bottom: 6px; padding: 0;" id="tabsHeader">
                     <button id="filterBtn" class="nav-btn" style="cursor: pointer; padding: 3px 6px; font-size: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 3px;">⌛</button>
+                    <button id="hideBtn" class="nav-btn" title="Ukryj / pokaż herosów" style="cursor: pointer; padding: 3px 6px; font-size: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 3px;">👁</button>
                 </div>
                 <div class="scroll-wrapper small-bar" style="position: relative;">
                     <div class="scroll-pane" id="mapSyncListContainer">
@@ -154,6 +156,8 @@ export default {
         let columnsData = [];
         let currentTab = parseInt(localStorage.getItem(TAB_KEY)) || 0;
         let tabButtons = [];
+        let hiddenBosses = loadJSON(HIDDEN_KEY, []);   // id kolumn ukrytych przez gracza
+        let editHidden = false;                        // tryb wyboru: kliknięcie zakładki ukrywa / pokazuje herosa
         let loopsStarted = false;
         let radarData = {};          // rowId mapy -> { players, ts }
         let currentRowId = null;     // mapa eventowa, na której stoi bohater
@@ -178,6 +182,7 @@ export default {
         const mList = $('#mList');
         const tabsHeader = $('#tabsHeader');
         const filterBtn = $('#filterBtn');
+        const hideBtn = $('#hideBtn');
         const listContainer = $('#mapSyncListContainer');
 
         const isMinimized = () => container.style.height === MIN_HEIGHT;
@@ -208,6 +213,13 @@ export default {
                 localStorage.setItem(MINIMIZED_KEY, 'false');
                 saveJSON(SIZE_KEY, { width: container.style.width, height: restored });
             }
+        };
+
+        // 👁: tryb wyboru herosów do ukrycia (działa też dotykiem, bez prawego przycisku).
+        hideBtn.onclick = () => {
+            editHidden = !editHidden;
+            renderTabs();
+            render();
         };
 
         filterBtn.onclick = () => {
@@ -400,11 +412,24 @@ export default {
 
         // --- render ---
 
+        const isHidden = col => hiddenBosses.includes(col.id);
+
+        /** Aktywna zakładka zawsze na widocznym herosie (jeśli jakiś jest). */
+        function fixCurrentTab() {
+            if (columnsData[currentTab] && !isHidden(columnsData[currentTab])) return;
+            const first = columnsData.findIndex(col => !isHidden(col));
+            currentTab = first < 0 ? 0 : first;
+        }
+
         function renderTabs() {
             tabsHeader.innerHTML = '';
-            tabButtons = columnsData.map((col, index) => {
+            fixCurrentTab();
+            // W trybie wyboru widać wszystkich herosów (ukryci przygaszeni), poza nim tylko widocznych.
+            tabButtons = columnsData.flatMap((col, index) => {
+                if (!editHidden && isHidden(col)) return [];
                 const btn = document.createElement('button');
                 btn.className = 'nav-btn';
+                btn.dataset.index = index;
                 btn.dataset.fullBossName = col.boss_name ? col.boss_name.toLowerCase() : '';
                 btn.dataset.tabName = tabNameOf(col);
                 btn.innerHTML = `
@@ -412,15 +437,25 @@ export default {
                     <span class="tab-timer-span" style="font-size: 9.5px; font-weight: 500; line-height: 1.2; margin-top: 1px; color: #64748b; opacity: 0.4;">brak</span>
                 `;
                 btn.onclick = () => {
+                    if (editHidden) {
+                        hiddenBosses = isHidden(col) ? hiddenBosses.filter(id => id !== col.id) : [...hiddenBosses, col.id];
+                        saveJSON(HIDDEN_KEY, hiddenBosses);
+                        renderTabs();
+                        render();
+                        return;
+                    }
                     currentTab = index;
                     localStorage.setItem(TAB_KEY, currentTab);
                     updateTabTimers();
                     render();
                 };
                 tabsHeader.appendChild(btn);
-                return btn;
+                return [btn];
             });
             tabsHeader.appendChild(filterBtn);
+            tabsHeader.appendChild(hideBtn);
+            hideBtn.classList.toggle('active', editHidden);
+            hideBtn.style.backgroundColor = editHidden ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0,0,0,0.2)';
             updateTabTimers();
         }
 
@@ -428,7 +463,8 @@ export default {
             const now = Date.now();
             const timers = getBossTimers().filter(t => !isNaN(t.maxTime) && t.maxTime > now);
 
-            tabButtons.forEach((btn, index) => {
+            tabButtons.forEach(btn => {
+                const index = Number(btn.dataset.index);
                 const { fullBossName, tabName } = btn.dataset;
                 const timer = timers.find(t => {
                     const key = t.name.trim().toLowerCase();
@@ -452,6 +488,8 @@ export default {
                     overflow: hidden; box-sizing: border-box; border-radius: 4px;
                     background: ${index === currentTab ? 'rgba(100, 116, 139, 0.4)' : 'rgba(0, 0, 0, 0.2)'};
                     transition: all 0.2s ease;
+                    opacity: ${isHidden(columnsData[index]) ? '0.35' : '1'};
+                    ${editHidden && isHidden(columnsData[index]) ? 'text-decoration: line-through;' : ''}
                 `;
 
                 const span = btn.querySelector('.tab-timer-span');
@@ -464,7 +502,11 @@ export default {
         function render() {
             mList.innerHTML = '';
             const activeCol = columnsData[currentTab];
-            if (!activeCol) return;
+            if (!activeCol || isHidden(activeCol)) {
+                $('#tabTitleSpan').innerText = 'Event Heros Helper';
+                mList.innerHTML = '<div style="color: #8b8b8b; font-size: 11px; text-align: center; padding: 12px 4px;">Wszyscy herosi ukryci. Kliknij 👁, żeby ich pokazać.</div>';
+                return;
+            }
 
             $('#tabTitleSpan').innerText = `Event Heros Helper (${tabNameOf(activeCol)})`;
 
