@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      8.3
+// @version      8.4
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -105,20 +105,22 @@ html[data-mcl="1"] {
     /* Ramka okien nad mapą: jasna krawędź w środku i ciemny pierścień na zewnątrz, widoczna na jasnej i ciemnej mapie. */
     --g-ring: 0 0 0 1px rgba(0, 0, 0, .6);
     /* Głębia: światło pada z góry. Wypukłe elementy mają jaśniejszą górę i cień pod spodem, wklęsłe cień w środku. */
-    --g-raise: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .015) 55%, rgba(0, 0, 0, .12));
-    --g-bevel: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 -1px 0 rgba(0, 0, 0, .35);
-    --g-drop: 0 1px 0 rgba(0, 0, 0, .45);
-    --g-sunk: inset 0 1px 0 rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
-    --g-sheen: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .008) 90px, rgba(255, 255, 255, 0) 180px);
+    /* Wydajność: płasko. Gradienty i stosy cieni na przyciskach, widgetach i slotach przeglądarka maluje od nowa
+       przy każdej zmianie w nich (cooldowny, liczniki, timery), więc zostaje jeden kolor i jedna linia 1 px. */
+    --g-raise: none;
+    --g-bevel: 0 0 #0000;
+    --g-drop: 0 0 #0000;
+    --g-sunk: inset 0 0 0 1px rgba(255, 255, 255, .08);
+    --g-sheen: none;
     /* Cienkie szkło (małe pływające panele): odblask u góry i jasny brzeg. */
     --g-glass-thin: #1c1d22;
-    --g-glare: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015) 38%, rgba(255, 255, 255, 0) 60%);
-    --g-glass-edge: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .13);
+    --g-glare: none;
+    --g-glass-edge: inset 0 0 0 1px rgba(255, 255, 255, .13);
     /* Karta w kolumnie: szkło i ramka jak w oknach (jasna krawędź, ciemny pierścień, cień). */
-    --g-card-bg: var(--g-glare), var(--g-glass-strong);
-    --g-card-edge: inset 0 0 0 1px var(--g-edge-strong), var(--g-ring), var(--g-drop);
+    --g-card-bg: var(--g-glass-strong);
+    --g-card-edge: inset 0 0 0 1px var(--g-edge-strong);
     /* Odblask górnej krawędzi w kolorze akcentu. */
-    --g-glint: linear-gradient(90deg, rgba(255, 255, 255, .08), color-mix(in srgb, var(--g-accent) 45%, rgba(255, 255, 255, .55)) 50%, rgba(255, 255, 255, .08));
+    --g-glint: none;
 }
 
 /* Wydajność: bez rozmytych cieni, animacji, przejść i filtrów (gra rysuje mapę co klatkę, a każdy taki efekt
@@ -251,28 +253,22 @@ ${P} .classic-interface .right-column.main-column .character_wrapper .world-wrap
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { position: relative; top: 0; left: 0; width: 100%; height: 13px; margin: 0; border-radius: 7px; background: rgba(0, 0, 0, .3); overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { height: 100%; border: 0 !important; border-radius: 7px; }
-/* HP i doświadczenie: ten sam pasek z połyskiem u góry, w ramce (ciemny pierścień i ciemna obwódka w kolorze paska). */
+/* HP i doświadczenie: płaski pasek, w ramce (ciemny pierścień i ciemna obwódka w kolorze paska). */
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { height: 12px; border-radius: 6px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { border-radius: 6px; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .3); }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value { font-size: 10px !important; line-height: 12px !important; text-shadow: 0 1px 0 rgba(0, 0, 0, .9) !important; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { background: rgba(40, 4, 8, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b0f18; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner {
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .04) 50%, rgba(0, 0, 0, .2)),
-        linear-gradient(90deg, #8a0f1d, #c8182c 45%, #e5293a 80%, #ff4a52) !important;
+    background: #d42033 !important;
 }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { background: rgba(40, 26, 4, .7) !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #6b4508; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar .inner {
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .04) 50%, rgba(0, 0, 0, .2)),
-        linear-gradient(90deg, #8a5a0c, #c8861a 45%, #e8a524 80%, #ffc24a) !important;
+    background: #d8941f !important;
 }
 /* Wyczerpanie (gra dodaje klasę noexp): pasek doświadczenia szary. */
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp { box-shadow: 0 0 0 1px rgba(0, 0, 0, .8), 0 0 0 2px #3a3b40; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp .inner {
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03) 50%, rgba(0, 0, 0, .2)),
-        linear-gradient(90deg, #55565b, #808187) !important;
+    background: #6b6c72 !important;
 }
 ${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value { top: 0; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* Rząd 3: status PvP, mapa i współrzędne (gra rysuje je na kanwie 40×13). */
@@ -457,17 +453,13 @@ ${P} ${W} {
     border-image: none !important;
     border-color: transparent !important;
     background:
-        var(--g-glint) 0 0 / 100% 1px no-repeat,
-        linear-gradient(rgba(0, 0, 0, .35), rgba(0, 0, 0, .35)) 0 32px / 100% 1px no-repeat,
-        linear-gradient(var(--g-hairline), var(--g-hairline)) 0 33px / 100% 1px no-repeat,
-        linear-gradient(rgba(255, 255, 255, .03), rgba(255, 255, 255, .01)) 0 0 / 100% 32px no-repeat,
-        var(--g-sheen),
+        linear-gradient(var(--g-hairline), var(--g-hairline)) 0 32px / 100% 1px no-repeat,
         var(--g-glass-strong) !important;
     background-origin: border-box !important;
     border-radius: var(--g-r-lg) !important;
     /* Krawędź jako obrys, nie cień inset: cień inset rysuje się przy wewnętrznej krawędzi obramowania,
        a okna mają przezroczyste obramowanie 20/32 px, więc wychodziła druga ramka wokół .content. */
-    box-shadow: var(--g-ring), var(--g-shadow) !important;
+    box-shadow: var(--g-ring) !important;
     outline: 1px solid var(--g-edge-strong) !important;
     outline-offset: -1px;
     font-family: var(--g-font);
@@ -704,7 +696,7 @@ ${P} .button {
     color: #fff !important;
 }
 ${P} .button {
-    background-image: var(--g-raise), linear-gradient(var(--g-btn), var(--g-btn)) !important;
+    background-image: linear-gradient(var(--g-btn), var(--g-btn)) !important;
     background-color: var(--g-btn-base) !important;
 }
 ${P} .button { border-radius: var(--g-r-sm) !important; }
