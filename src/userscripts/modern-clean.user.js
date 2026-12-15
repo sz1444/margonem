@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Glass UI
 // @namespace    http://tampermonkey.net/
-// @version      9.2
+// @version      9.9
 // @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
@@ -70,6 +70,9 @@
     const SLIDERS_ICON = svg("<path d='M2 4.5h10M2 9.5h10' stroke='white' stroke-opacity='.8' stroke-width='1.4' stroke-linecap='round'/><circle cx='5' cy='4.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/><circle cx='9' cy='9.5' r='1.9' fill='%2316171b' stroke='white' stroke-opacity='.8' stroke-width='1.4'/>", 14);
     const SEARCH_ICON = svg("<circle cx='10.5' cy='10.5' r='6' fill='none' stroke='white' stroke-opacity='.55' stroke-width='2'/><path d='M15 15l5 5' stroke='white' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/>");
 
+    // Atrybuty bar-percent 0–30 (mało życia).
+    const LOW_HP = Array.from({ length: 31 }, (_, i) => `[bar-percent="${i}"]`).join(', ');
+
     const CSS = `
 html[data-mcl="1"] {
     /* Styl taktyczny (jak menu nowoczesnych gier akcji): prawie czarne, neutralne panele, ostre rogi, cienkie ramki
@@ -134,7 +137,15 @@ ${P} :is(input, textarea) { caret-color: var(--g-accent); }
 /* ================= kolumny i belki ================= */
 /* Tło wokół okna gry (.window-mode-background-layer, wybierane w ustawieniach gry) zostaje z gry. */
 
-${L} { border-image: none !important; border-color: transparent !important; box-shadow: none !important; }
+/* Tryb okienkowy (ustawienia gry: rozmiar okna): gra daje warstwie interfejsu obramowanie 7 px z grafiką ramki.
+   Zamiast grafiki ramka w stylu motywu: cieńszy (3 px) ciemny pas z jasną linią i ciemnym pierścieniem od strony tła.
+   Na pełnym ekranie gra nie daje obramowania (styl none, więc szerokość nie działa), a pierścień wypada poza ekran. */
+${L} {
+    border-image: none !important;
+    border-width: 3px !important;
+    border-color: #1b1c1f !important;
+    box-shadow: 0 0 0 1px var(--g-edge-strong), 0 0 0 2px rgba(0, 0, 0, .85) !important;
+}
 ${L} .main-column,
 ${L} .main-column .border,
 ${P} .right-column-background {
@@ -232,79 +243,121 @@ ${P} .classic-interface .right-column.main-column .character_wrapper :is(.hero-n
     box-shadow: none !important;
     outline: none !important;
 }
-/* Pola HUD-u: jednakowe kafle (lekkie tło, cienka ramka, ostre rogi), równa siatka 170 + 52 px z odstępem 4 px. */
-${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-light-mode, .location-cords-light-mode,
-    .mcl-ping, .stats-light-mode .stats-list li) {
-    height: 20px;
-    border-radius: var(--g-r-sm);
-    background: var(--g-fill) !important;
-    box-shadow: inset 0 0 0 1px var(--g-edge) !important;
-}
+/* HUD jako lista bez kafli: sam tekst na tle kolumny, cienkie paski z etykietą z lewej i wartością z prawej,
+   jedna linia oddziela paski od informacji. Kolumny jak karta statystyk i torba (17–251 px):
+   lewa 176 px, prawa 54 px wyrównana do prawej krawędzi. */
 ${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-border, .world-wrapper-border, .stats-border) {
     background: none !important;
     box-shadow: none !important;
 }
-/* Rząd 1: nick (po lewej, poziom przygaszony) i świat jako zielona pigułka. Nick większy i grubszy: gracze mają po kilka
-   postaci i muszą od razu widzieć, na której są. Wysokość rzędu ta sama (20 px), więc układ kolumny się nie zmienia. */
-${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode { top: 6px; width: 150px; height: 20px; padding: 0 2px; color: #fff; font-size: 15px; font-weight: 800; line-height: 20px; overflow: hidden; text-shadow: 0 1px 0 rgba(0, 0, 0, .8); }
-${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name { display: flex; overflow: hidden; }
+/* Rząd 1: nick (duży i gruby: gracze mają po kilka postaci i muszą od razu widzieć, na której są), poziom przygaszony,
+   świat zielonym tekstem przy prawej krawędzi. */
+${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode { top: 4px; width: 156px; height: 22px; padding: 0; color: #fff; font-size: 15px; font-weight: 800; line-height: 22px; overflow: hidden; text-shadow: 0 1px 0 rgba(0, 0, 0, .8); }
+${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name { display: flex; align-items: baseline; gap: 5px; overflow: hidden; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-size: 12px; font-weight: 500; }
-${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 6px; left: 191px; width: 52px; height: 20px; border-radius: var(--g-r-sm); background: rgba(48, 209, 88, .08) !important; box-shadow: inset 0 0 0 1px rgba(48, 209, 88, .45) !important; }
-${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 700; line-height: 20px; text-transform: uppercase; letter-spacing: .5px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Rząd 2: paski HP i doświadczenia. */
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 32px; width: 226px; height: 30px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { position: relative; top: 0; left: 0; width: 100%; height: 13px; margin: 0; border-radius: var(--g-r-xs); background: rgba(0, 0, 0, .3); overflow: hidden; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { height: 100%; border: 0 !important; border-radius: 0; }
-/* HP i doświadczenie: ostry, płaski pasek z jedną cienką ramką w kolorze paska (bez podwójnej obwódki „pigułki”). */
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode { height: 12px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { box-shadow: none; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value { font-size: 10px !important; line-height: 12px !important; text-shadow: 0 1px 0 rgba(0, 0, 0, .9) !important; }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { background: rgba(40, 4, 8, .7) !important; box-shadow: inset 0 0 0 1px rgba(212, 32, 51, .45); }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner {
-    background: #d42033 !important;
+${P} .classic-interface .right-column.main-column .character_wrapper .hero-name-light-mode .hero-name-suffix { flex-shrink: 0; white-space: nowrap; color: var(--g-muted); font-size: 11px; font-weight: 500; }
+${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode { top: 4px; left: 197px; width: 54px; height: 22px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .world-wrapper-light-mode .world-name { position: absolute; inset: 0; width: auto; color: #30d158; font-size: 10px; font-weight: 700; line-height: 22px; text-transform: uppercase; letter-spacing: .5px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Rząd 2: paski. Wiersz 14 px: etykieta (30 px), tor paska 8 px, wartość (54 px, do prawej). Wypełnienie gry ma szerokość
+   w procentach rodzica, więc tor to pole treści paska (odstępy po bokach robią miejsce na etykietę i wartość). */
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode { top: 30px; width: 234px; height: 30px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px; background: var(--g-hairline); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode {
+    position: relative;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 14px;
+    margin: 0;
+    padding: 3px 58px 3px 30px;
+    border-radius: 0;
+    background: var(--g-track, rgba(255, 255, 255, .08)) content-box !important;
+    box-shadow: none !important;
 }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { background: rgba(40, 26, 4, .7) !important; box-shadow: inset 0 0 0 1px rgba(216, 148, 31, .45); }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar .inner {
-    background: #d8941f !important;
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .inner { height: 100%; border: 0 !important; border-radius: 0; box-shadow: none; background: var(--g-bar) !important; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--g-muted);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: .5px;
 }
+/* Delikatna ramka 1 px wokół toru paska, w kolorze paska (nad wypełnieniem, więc widać ją też przy pełnym pasku). */
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode::after { content: ""; position: absolute; top: 3px; bottom: 3px; left: 30px; right: 58px; box-shadow: inset 0 0 0 1px var(--g-frame, transparent); pointer-events: none; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar { --g-bar: #d42033; --g-track: rgba(212, 32, 51, .18); --g-frame: rgba(212, 32, 51, .45); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar::before { content: "HP"; }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar { --g-bar: #d8941f; --g-track: rgba(216, 148, 31, .16); --g-frame: rgba(216, 148, 31, .45); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar::before { content: "EXP"; }
 /* Wyczerpanie (gra dodaje klasę noexp): pasek doświadczenia szary. */
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp .inner {
-    background: #6b6c72 !important;
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-exp-progress-bar.noexp { --g-bar: #6b6c72; --g-track: rgba(255, 255, 255, .08); --g-frame: rgba(255, 255, 255, .18); }
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value {
+    top: 0;
+    left: auto;
+    right: 0;
+    width: 56px;
+    color: var(--g-text);
+    font-size: 11px !important;
+    font-weight: 700;
+    line-height: 14px !important;
+    text-align: right;
+    text-shadow: none !important;
+    font-variant-numeric: tabular-nums;
 }
-${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-progress-bar-light-mode .value { top: 0; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* Rząd 3: status PvP, mapa i współrzędne (gra rysuje je na kanwie 40×13). */
-${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode { top: 68px; width: 170px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball { position: absolute; top: 6px; left: 7px; width: 8px; height: 8px; border-radius: 50%; }
+/* Mało życia (≤ 30%, jak kula HP w grze, którą chowamy): mruga tor paska i etykieta (przy 0 HP wypełnienie ma szerokość 0,
+   więc mrugać musi tor). Gra wpisuje procent w atrybut bar-percent wypełnienia; nakładka to jego ::after ustawiony
+   względem paska (wypełnienie nie jest pozycjonowane). Animowana tylko przezroczystość. */
+${P} .classic-interface .right-column.main-column .character_wrapper .progress-bars-light-mode .hero-hp-progress-bar .inner:is(${LOW_HP})::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 30px;
+    right: 58px;
+    background: rgba(255, 69, 58, .35);
+    box-shadow: 0 0 0 1px #ff453a;
+    pointer-events: none;
+    animation: mcl-hp-low 2s ease-in-out infinite;
+}
+@keyframes mcl-hp-low { 50% { opacity: 0; } }
+/* Rząd 3: status PvP (kropka), mapa i współrzędne (gra rysuje je na kanwie 40×13) w jednej ramce na całą szerokość:
+   ramka jest na mapie, współrzędne leżą w jej prawej części (nazwa mapy kończy się przed nimi). */
+${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode { top: 66px; width: 234px; height: 18px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball { position: absolute; top: 5px; left: 7px; width: 8px; height: 8px; border-radius: 50%; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.green { background: #30d158; box-shadow: none; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.yellow { background: #ffd60a; box-shadow: none; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.orange { background: #ff9f0a; box-shadow: none; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .map-ball.red { background: #ff453a; box-shadow: none; }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .location-name { position: absolute; top: 0; left: 20px; right: 8px; width: auto; color: var(--g-text); font-size: 11px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode { top: 68px; left: 191px; right: auto; width: 52px; padding: 3px 6px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode canvas { display: block; }
-/* Rząd 4: złoto, smocze łzy (z listy statystyk trybu lekkiego; reszta listy schowana) i ping. */
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode { top: 92px; width: 170px; height: 20px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li.gold-currency { flex: 0 0 96px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-wrapper-light-mode .location-name { position: absolute; top: 0; left: 20px; right: 60px; width: auto; color: var(--g-text); font-size: 11px; font-weight: 400; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode { top: 66px; left: 197px; right: auto; width: 54px; height: 18px; padding: 2px 7px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .location-cords-light-mode canvas { display: block; margin: 0 auto; }
+/* Rząd 4: złoto, smocze łzy (z listy statystyk trybu lekkiego; reszta listy schowana) i ping, sam tekst. */
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode { top: 86px; width: 176px; height: 18px; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode :is(.stats-button, .stats-list-line, .stats-list li:not(.gold-currency, .sl-currency)) { display: none !important; }
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list { position: static; display: flex; gap: 4px; width: 100%; margin: 0; padding: 0; }
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li { flex: 1; margin: 0 !important; padding: 0 6px !important; display: flex; align-items: center; justify-content: center; }
-${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping { top: 92px; left: 191px; width: 52px; display: flex !important; align-items: center; justify-content: center; gap: 5px; color: var(--g-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list { position: static; display: flex; gap: 4px; width: 100%; height: 18px; margin: 0; padding: 0; }
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li { flex: 0 0 auto; height: 18px; margin: 0 !important; padding: 0 6px !important; display: flex; align-items: center; justify-content: center; background: none !important; box-shadow: none !important; }
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .stats-list li.gold-currency { flex: 1 1 auto; }
+${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping { top: 86px; left: 197px; width: 54px; height: 18px; display: flex !important; align-items: center; justify-content: center; gap: 5px; color: var(--g-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 ${P} .classic-interface .right-column.main-column .character_wrapper .mcl-ping::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--g-ping, #63646c); }
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .cost-component .amount { color: #f5c542; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-light-mode .cost-component .amount { color: #f5c542; font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* Rzędy 3 i 4 w delikatnych ramkach 1 px (bez tła), jak tor pasków. */
+${P} .classic-interface .right-column.main-column .character_wrapper :is(.location-wrapper-light-mode, .mcl-ping, .stats-light-mode .stats-list li) { border-radius: var(--g-r-xs); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1) !important; }
 /* Ekwipunek: gra rysuje pod slotami obwódkę w kształcie krzyża z 4 warstw (od zewnątrz: ciemna, szara, jasnoszara,
    ciemne wypełnienie). Przemalowujemy je na kolory motywu: ciemny pierścień, cienka ramka jak w kartach, tło karty. */
 ${P} :is(.interface-element-equipment, .interface-element-equipment-with-additional-bag) .equipment-wrapper-outline .equipment-outline-1 { background: rgba(0, 0, 0, .85) !important; }
 ${P} :is(.interface-element-equipment, .interface-element-equipment-with-additional-bag) .equipment-wrapper-outline .equipment-outline-2 { background: var(--g-edge-strong) !important; }
 ${P} :is(.interface-element-equipment, .interface-element-equipment-with-additional-bag) .equipment-wrapper-outline :is(.equipment-outline-3, .equipment-outline-4) { background: var(--g-card-bg) !important; }
-/* Reszta kolumny niżej o wysokość karty. */
-${P} .classic-interface .right-column.main-column .character_wrapper .equipment-wrapper { top: 136px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .stats-wrapper { top: 132px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .builds-interface { top: 140px; }
-${P} .classic-interface .right-column.main-column .character_wrapper .pvp-btn { top: 242px; }
-${P} .classic-interface .right-column.main-column .inventory_wrapper { top: 320px; }
-${P} .classic-interface .right-column.main-column .inner-wrapper .bottom-wrapper { top: 526px; }
+/* Reszta kolumny niżej o wysokość karty (100 px), ciasno pod rzędem złota. Statystyki 4 px bliżej ekwipunku
+   (szersze o tyle samo, prawa krawędź bez zmian). */
+${P} .classic-interface .right-column.main-column .character_wrapper .equipment-wrapper { top: 116px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .stats-wrapper { top: 112px; left: 124px; width: 127px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .builds-interface { top: 120px; }
+${P} .classic-interface .right-column.main-column .character_wrapper .pvp-btn { top: 222px; }
+${P} .classic-interface .right-column.main-column .inventory_wrapper { top: 300px; }
+${P} .classic-interface .right-column.main-column .inner-wrapper .bottom-wrapper { top: 506px; }
 /* Ping pokazujemy tylko z motywem. */
 .mcl-ping { display: none; }
 
@@ -321,7 +374,7 @@ ${P} .mcl-gear {
 }
 ${P} .mcl-gear:hover,
 ${P} .mcl-gear.open { opacity: 1; background-color: var(--g-fill-2); }
-${P} .character_wrapper > .mcl-gear { top: 8px; left: 171px; width: 16px; height: 16px; border-radius: var(--g-r-xs); }
+${P} .character_wrapper > .mcl-gear { top: 7px; left: 177px; width: 16px; height: 16px; border-radius: var(--g-r-xs); }
 ${P} .layer.interface-layer .positioner.top > .mcl-gear {
     top: 100%;
     left: 50%;
@@ -845,9 +898,11 @@ ${P} .tip-wrapper:is([data-item-type=upgraded], [data-item-type=t-upgraded]) { b
 ${P} .tip-wrapper:is([data-item-type=unique], [data-item-type=elite], [data-item-type=t-elite], [data-item-type=t-uniupg]) { box-shadow: 0 0 0 1px #fffb00 !important; }
 ${P} .tip-wrapper:is([data-item-type=legendary], [data-item-type=t-leg]) { box-shadow: 0 0 0 1px #ff8400 !important; }
 ${P} .tip-wrapper:is([data-item-type=artefact], [data-item-type=t-art]) { box-shadow: 0 0 0 1px #e84646 !important; }
+/* Dymki (opisy przedmiotów i inne) lekko przezroczyste: widać, co jest pod spodem. Dymek jest mały i znika po
+   zjechaniu kursorem, więc mieszanie z mapą nie kosztuje tyle, co przy oknach. */
 ${P} .tip-wrapper .content {
     box-shadow: none !important;
-    background: var(--g-glare), var(--g-glass-strong) !important;
+    background: rgba(14, 15, 17, .9) !important;
     border-radius: calc(var(--g-r) - 1px) !important;
 }
 ${P} .tip-wrapper[data-type=t_item] .item-head,
