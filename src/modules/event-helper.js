@@ -218,8 +218,8 @@ export default {
         container.dataset.prevHeight = savedSize.height && savedSize.height !== MIN_HEIGHT ? savedSize.height : DEFAULT_HEIGHT;
         container.style.cssText = `position: absolute; z-index: 19; display: block; left: ${savedPos.left}; top: ${savedPos.top}; width: ${savedSize.width}; height: ${isSavedMinimized ? MIN_HEIGHT : container.dataset.prevHeight};`;
         container.innerHTML = containerHtml(isSavedMinimized);
-        // Interfejs zmienia się tylko z przeładowaniem strony, więc sprawdzamy raz. Na razie tylko w wersji dev (/hub.js?mode=dev).
-        if (__HUB_DEV__ && isClassicInterface()) {
+        // Interfejs zmienia się tylko z przeładowaniem strony, więc sprawdzamy raz. 
+        if (isClassicInterface()) {
             injectStyle(SI_CSS);
             container.classList.add('mapsync-si');
         }
