@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Margonem – Dark UI
 // @namespace    http://tampermonkey.net/
-// @version      9.11
+// @version      9.14
 // @description  Ciemny motyw w stylu taktycznym: czarne panele, ostre rogi, cienkie ramki, akcent do wyboru; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/thema-dark.user.js
 // @downloadURL  https://margonem.vercel.app/thema-dark.user.js
@@ -457,25 +457,30 @@ ${P} .layer.interface-layer .positioner .mcl-bar-tab {
     cursor: pointer;
     background: ${CHEVRON_UP} 50% 50% / 12px 12px no-repeat, var(--g-chrome);
     box-shadow: 0 0 0 1px var(--g-hairline);
-    opacity: .55;
+    opacity: 0;
 }
-${P} .layer.interface-layer .positioner .mcl-bar-tab:hover { opacity: 1; }
+/* Zakładka niewidoczna, dopóki kursor nie jest nad belką (albo nad nią samą, albo nad pasem krawędzi schowanej belki). */
+${P} .layer.interface-layer .positioner:hover > .mcl-bar-tab { opacity: .8; }
+${P} .layer.interface-layer .positioner > .mcl-bar-tab:hover { opacity: 1; }
 ${P} .layer.interface-layer .positioner.top .mcl-bar-tab { top: 100%; border-radius: 0 0 var(--g-r-sm) var(--g-r-sm); }
 ${P} .layer.interface-layer .positioner.bottom .mcl-bar-tab { bottom: 60px; border-radius: var(--g-r-sm) var(--g-r-sm) 0 0; background-image: ${CHEVRON_DOWN}; }
 /* Schowana: strzałka pokazuje kierunek wysunięcia. */
-${TA} .layer.interface-layer .positioner.top .mcl-bar-tab { background-image: ${CHEVRON_DOWN}; opacity: .8; }
-${BA} .layer.interface-layer .positioner.bottom .mcl-bar-tab { bottom: 0; background-image: ${CHEVRON_UP}; opacity: .8; }
+${TA} .layer.interface-layer .positioner.top .mcl-bar-tab { background-image: ${CHEVRON_DOWN}; }
+${BA} .layer.interface-layer .positioner.bottom .mcl-bar-tab { bottom: 0; background-image: ${CHEVRON_UP}; }
 
 /* Górna schowana: belka poza ekranem, mapa i kolumny od samej góry. */
 ${TA} :is(.game-layer, .echh-layer) { top: 0 !important; }
 ${TA} .layer.interface-layer .main-column { top: 0 !important; }
 ${TA} .layer.interface-layer .positioner.top { translate: 0 -64px; transition: translate .2s ease .35s; }
 ${TA} .layer.interface-layer .positioner.top:hover { translate: 0 0; transition-delay: 0s; }
-/* Dolna schowana: przesuwamy wszystko z belki oprócz okna walki i dialogu z NPC (też siedzą w dolnej belce;
+/* Pas 8 px na całej szerokości górnej krawędzi ekranu (pod schowaną belką): wysuwa belkę z każdego miejsca, nie tylko z zakładki. */
+${TA} .layer.interface-layer .positioner.top > .mcl-bar-edge { display: block; position: absolute; left: 0; right: 0; top: 100%; height: 8px; z-index: 4; }
+/* Dolna schowana: przesuwamy o wysokość belki (60 px, w Thema SI +10 px na przyciętą ramkę jak u górnej), żeby to, co stoi nad belką
+   (np. powiadomienie o nowej poczcie), zjechało razem z nią do dołu, a nie znikało. Wszystko z belki oprócz okna walki i dialogu z NPC (też siedzą w dolnej belce;
    dialog gra centruje przez translate: -50%, więc nasz translate by go przesunął). */
 ${BA} :is(.game-layer, .echh-layer) { bottom: 0 !important; }
 ${BA} .layer.interface-layer .main-column { bottom: 0 !important; }
-${BA} .layer.interface-layer .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 130px; transition: translate .2s ease .35s; }
+${BA} .layer.interface-layer .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 60px; transition: translate .2s ease .35s; }
 /* Schowana belka nie łapie kursora całym swoim prostokątem (zostawał nad dołem mapy i wysuwał belkę za wcześnie):
    wysuwa ją tylko pas 8 px na samej krawędzi ekranu i zakładka. Elementy belki dalej reagują na kursor. */
 .mcl-bar-edge { display: none; }
@@ -1040,13 +1045,12 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
                 setBar(bar, read(BARS[bar], 'pin') === 'auto' ? 'pin' : 'auto');
             });
             pos.appendChild(tab);
-            if (bar === 'bottom') {
-                // Cienki pas na samej dolnej krawędzi ekranu: wysuwa schowaną belkę (sam prostokąt belki już nie).
-                const edge = document.createElement('div');
-                edge.className = 'mcl-bar-edge';
-                pos.appendChild(edge);
-                watchBottomHover(pos);
-            }
+            // Cienki pas na całej szerokości krawędzi ekranu: wysuwa schowaną belkę (dolnej sam prostokąt belki już nie,
+            // a górna jest poza ekranem, więc bez pasa łapała kursor tylko zakładka na środku).
+            const edge = document.createElement('div');
+            edge.className = 'mcl-bar-edge';
+            pos.appendChild(edge);
+            if (bar === 'bottom') watchBottomHover(pos);
         });
     };
     // Dolna chowana belka wysuwa się po najechaniu, ale nie nad oknem walki i dialogiem z NPC (też siedzą w belce).
