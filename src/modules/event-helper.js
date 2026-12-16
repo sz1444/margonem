@@ -139,13 +139,13 @@ const containerHtml = isMinimized => `
                 <div style="display: flex; gap: 3px; margin-bottom: 6px; padding: 0;" id="tabsHeader">
                     <button id="filterBtn" class="nav-btn" style="cursor: pointer; padding: 3px 6px; font-size: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 3px;">⌛</button>
                     <button id="hideBtn" class="nav-btn" title="Ukryj / pokaż herosów" style="cursor: pointer; padding: 3px 6px; font-size: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 3px;">👁</button>
-                    <label id="zingaLabel" title="Wołania o pomoc wysyłasz i widzisz tylko w grupie Żinga" style="display: flex; align-items: center; gap: 2px; cursor: pointer; font-size: 10px; white-space: nowrap;"><input type="checkbox" id="zingaCheck" style="margin: 0; cursor: pointer;">Żinga</label>
                 </div>
                 <div class="scroll-wrapper small-bar" style="position: relative;">
                     <div class="scroll-pane" id="mapSyncListContainer">
                         <div class="player-list" id="mList"></div>
                     </div>
                 </div>
+                <label id="zingaLabel" title="Wołania o pomoc wysyłasz i widzisz tylko w grupie Żinga" style="display: flex; align-items: center; gap: 3px; flex-shrink: 0; margin-top: 4px; cursor: pointer; color: #fff; font-size: 10px; white-space: nowrap;"><input type="checkbox" id="zingaCheck" style="margin: 0; cursor: pointer;">Żinga</label>
             </div>
         </div>
     </div>
@@ -235,7 +235,6 @@ export default {
         const filterBtn = $('#filterBtn');
         const hideBtn = $('#hideBtn');
         const listContainer = $('#mapSyncListContainer');
-        const zingaLabel = $('#zingaLabel');
         const zingaCheck = $('#zingaCheck');
 
         const isMinimized = () => container.style.height === MIN_HEIGHT;
@@ -514,7 +513,6 @@ export default {
             });
             tabsHeader.appendChild(filterBtn);
             tabsHeader.appendChild(hideBtn);
-            tabsHeader.appendChild(zingaLabel);
             hideBtn.classList.toggle('active', editHidden);
             hideBtn.style.backgroundColor = editHidden ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0,0,0,0.2)';
             updateTabTimers();
