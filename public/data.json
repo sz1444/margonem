@@ -118,7 +118,6 @@
       "items": [],
       "maps": [
         ["Zapomniany Las", "#27ae60"],
-        ["Zakazana Grota", "#27ae60"],
         ["Rozległa Równina", "#27ae60"],
         ["Wzgórza Obłędu", "#27ae60"],
         ["Dolina Gniewu", "#27ae60"],
@@ -132,6 +131,7 @@
         ["Arachnitopia p.3", "#27ae60"],
         ["Arachnitopia p.4", "#27ae60"],
         ["Arachnitopia p.5", "#27ae60"],
+        ["Zakazana Grota", "#3498db"],
         ["Porzucone Noiridum p.2", "#3498db"],
         ["Porzucone Noiridum p.3 - sala 1", "#3498db"],
         ["Porzucone Noiridum p.3 - sala 2", "#3498db"],
