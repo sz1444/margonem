@@ -6,7 +6,7 @@
 //   private/hidden-modules.js          ← same ukryte dodatki, wydawane przez api/hidden/modules.js po zalogowaniu
 //   private/hidden-modules-dev.js      ← to samo z __HIDDEN_DEV__ = true (/hidden/modules.js?dev=1)
 //   public/thema-si.user.js     ← samodzielny skrypt Tampermonkeya (źródło: src/userscripts/), bez ładowania z serwera
-//   public/modern-clean.user.js ← motyw Dark UI, też samodzielny skrypt Tampermonkeya
+//   public/thema-dark.user.js   ← motyw Dark UI, też samodzielny skrypt Tampermonkeya (kopia pod starym adresem public/modern-clean.user.js)
 // Ładowane przez eval w kontekście Tampermonkeya.
 //   npm run build      → produkcyjny (obfuskacja)
 //   npm run build:dev  → bez obfuskacji, czytelny (do debugowania)
@@ -121,7 +121,9 @@ for (const target of TARGETS) await buildTarget(target);
 const USERSCRIPTS = [
     { entry: 'src/userscripts/thema-si.user.js', out: 'public/thema-si.user.js' },
     // Motyw ma być lekki: tylko minifikacja (obfuskator powiększa plik i spowalnia start).
-    { entry: 'src/userscripts/modern-clean.user.js', out: 'public/modern-clean.user.js', minify: true },
+    { entry: 'src/userscripts/thema-dark.user.js', out: 'public/thema-dark.user.js', minify: true },
+    // Stary adres: wcześniej zainstalowane kopie sprawdzają aktualizacje tutaj, dostają nagłówek z nowym adresem i dalej aktualizują się już z niego.
+    { entry: 'src/userscripts/thema-dark.user.js', out: 'public/modern-clean.user.js', minify: true },
 ];
 
 // CSS w szablonie `const CSS = \`...\``: bez komentarzy i zbędnych białych znaków (esbuild nie zmienia treści napisów).

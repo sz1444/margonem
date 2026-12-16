@@ -179,7 +179,7 @@ ${P} .right-column-background {
 }
 
 /* --- górna belka: nick, złoto i lokacja są w prawej kolumnie, więc chowamy elementy gry ze środkowego panelu, ale sam pojemnik
-   (.hud-container) zostaje, bo dodatki wstawiają do niego swoje elementy (jak w modern-clean); paski z widgetami zostają z gry --- */
+   (.hud-container) zostaje, bo dodatki wstawiają do niego swoje elementy (jak w Dark UI); paski z widgetami zostają z gry --- */
 ${L} .positioner.top .hud-container { background: none !important; box-shadow: none !important; }
 ${L} .positioner.top .hud-container > :is(.btn-min, .map_ball, .hero-data, .map-data, .world-name, .gold-tip, .credits-tip,
     .herogold, .herogold-difference, .herocredits, .herocredits-difference) { display: none !important; }

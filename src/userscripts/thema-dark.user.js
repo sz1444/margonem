@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Margonem – Dark UI
 // @namespace    http://tampermonkey.net/
-// @version      9.10
+// @version      9.11
 // @description  Ciemny motyw w stylu taktycznym: czarne panele, ostre rogi, cienkie ramki, akcent do wyboru; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
-// @updateURL    https://margonem.vercel.app/modern-clean.user.js
-// @downloadURL  https://margonem.vercel.app/modern-clean.user.js
+// @updateURL    https://margonem.vercel.app/thema-dark.user.js
+// @downloadURL  https://margonem.vercel.app/thema-dark.user.js
 // @author       Groli
 // @match        *://nubes.margonem.pl/*
 // @run-at       document-start
