@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Margonem – Glass UI
+// @name         Margonem – Dark UI
 // @namespace    http://tampermonkey.net/
-// @version      9.9
-// @description  Czysty motyw w stylu iOS: szkło, cienkie krawędzie, zaokrąglenia; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
+// @version      9.10
+// @description  Ciemny motyw w stylu taktycznym: czarne panele, ostre rogi, cienkie ramki, akcent do wyboru; układ gry bez zmian. Alt+K włącza/wyłącza. Zakładki na belkach przypinają je albo chowają; ikona suwaków w HUD-zie otwiera ustawienia.
 // @updateURL    https://margonem.vercel.app/modern-clean.user.js
 // @downloadURL  https://margonem.vercel.app/modern-clean.user.js
 // @author       Groli
@@ -1107,7 +1107,7 @@ ${P} .interface-layer.widget-edit-mode .main-buttons-container .empty-slot-widge
     const PIN = [['pin', 'Stała'], ['auto', 'Chowana']];
     function renderPanel() {
         if (!panel.classList.contains('open')) return;
-        panel.innerHTML = '<div class="mcl-p-title">Glass UI</div>'
+        panel.innerHTML = '<div class="mcl-p-title">Dark UI</div>'
             + row('Akcent', seg('accent', read(KEY_ACCENT, '#f2b705'), ACCENTS))
             + row('Zaokrąglenia', seg('radius', read(KEY_RADIUS, '1'), RADII))
             + '<div class="mcl-p-sep"></div>'
