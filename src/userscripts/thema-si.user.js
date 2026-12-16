@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Thema SI (beta)
 // @namespace    http://tampermonkey.net/
-// @version      5.1
-// @description  Motyw w stylu SI. Alt+U włącza/wyłącza, Alt+Shift+U zmienia kolor akcentu.
+// @version      5.6
+// @description  Motyw w stylu SI. Alt+U włącza/wyłącza, Alt+Shift+U zmienia kolor akcentu. Zakładki na belkach przypinają je albo chowają.
 // @updateURL    https://margonem.vercel.app/thema-si.user.js
 // @downloadURL  https://margonem.vercel.app/thema-si.user.js
 // @author       Groli
@@ -45,6 +45,14 @@
     // Układ w domyślnym (klasycznym) trybie gry: paski z widgetami zostają z gry, a prawą kolumnę układamy jak panel bohatera
     // z lekkiego trybu (jego elementy są w DOM, w trybie klasycznym tylko ukryte).
     const L = `${P} .game-window-positioner.classic-interface .interface-layer`;
+    // Chowane belki: atrybuty na <html> (data-mcl-top / data-mcl-bottom = "auto"), osobno dla górnej i dolnej.
+    const TG = 'html[data-mui="1"][data-mcl-top="auto"] body.ni .game-window-positioner.classic-interface';
+    const BG = 'html[data-mui="1"][data-mcl-bottom="auto"] body.ni .game-window-positioner.classic-interface';
+    const TA = `${TG} .interface-layer`;
+    const BA = `${BG} .interface-layer`;
+    const chevron = (d) => `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><path d='${d}' fill='none' stroke='%23e8c46a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>")`;
+    const CHEVRON_UP = chevron('M3 8l4-4 4 4');
+    const CHEVRON_DOWN = chevron('M3 5l4 4 4-4');
 
     // Tekstury wycięte ze starego interfejsu: kafelki bez szwu (zieleń, drewno, pole torby) i ornamenty z wygładzonymi brzegami.
     const TEX = {
@@ -170,22 +178,21 @@ ${P} .right-column-background {
     background: var(--mui-surface-orn) !important;
 }
 
-/* --- górna belka: nick, złoto i lokacja są w prawej kolumnie, więc chowamy tylko środkowy panel; paski z widgetami zostają z gry --- */
-${L} .positioner.top .hud-container { display: none !important; }
+/* --- górna belka: nick, złoto i lokacja są w prawej kolumnie, więc chowamy elementy gry ze środkowego panelu, ale sam pojemnik
+   (.hud-container) zostaje, bo dodatki wstawiają do niego swoje elementy (jak w modern-clean); paski z widgetami zostają z gry --- */
+${L} .positioner.top .hud-container { background: none !important; box-shadow: none !important; }
+${L} .positioner.top .hud-container > :is(.btn-min, .map_ball, .hero-data, .map-data, .world-name, .gold-tip, .credits-tip,
+    .herogold, .herogold-difference, .herocredits, .herocredits-difference) { display: none !important; }
 /* Dolna belka: kula HP i pasek doświadczenia są w prawej kolumnie, więc chowamy je razem z ich ozdobami (skrzydła, szkło kuli, ramka paska);
    sloty szybkiego użycia, wskaźnik opóźnienia i widgety zostają. */
 ${L} .bottom-panel-of-bottom-positioner :is(.hp-indicator-wrapper-template, .hp-indicator-wrapper, .exp-bar-wrapper-template, .exp-bar-wrapper, .bottom-panel-pointer-bg, .bottom-panel-graphic, .glass) { display: none !important; }
-/* Układ: obie kolumny od góry okna gry do dolnej belki; u góry między kolumnami belka z widgetami, a dolna belka na całą szerokość
-   pod kolumnami (obie po 52 px, w tym 7 px drewnianej listwy od strony mapy). Mapa jest o te belki niższa, więc nic jej nie zasłania (lekki tryb gry zmienia te wymiary tym samym CSS).
-   Szerokości kolumn: czat 256/510 px, panel bohatera 257 px (z CSS gry i z tego motywu), plus 7 px pionowej belki kolumny,
-   żeby listwy belek kończyły się na pionowych belkach, a nie przechodziły pod nimi; schowana kolumna = 0. */
-${P} .game-window-positioner.classic-interface { --mui-lw: 0px; --mui-rw: 0px; --mui-bar: 52px; --mui-top: 52px; }
+/* Układ belek i pasków z widgetami jak w grze (pozycje i rozmiary zostają, gra liczy od nich mapę i przeciąganie widgetów);
+   zmieniamy tylko wygląd. Szerokości kolumn (czat 256/510 px, panel bohatera 257 px, plus 7 px pionowej belki) i wysokość
+   dolnej belki (60 px) służą tylko do pola z nazwą mapy w rogu mapy; schowana kolumna = 0. */
+${P} .game-window-positioner.classic-interface { --mui-lw: 0px; --mui-rw: 0px; --mui-bar: 60px; }
 ${P} .game-window-positioner.classic-interface.chat-size-1 { --mui-lw: 263px; }
 ${P} .game-window-positioner.classic-interface.chat-size-2 { --mui-lw: 517px; }
 ${P} .game-window-positioner.classic-interface.eq-column-size-1 { --mui-rw: 264px; }
-${L} .main-column { top: 0 !important; bottom: var(--mui-bar) !important; }
-${P} .game-window-positioner.classic-interface :is(.game-layer, .echh-layer),
-${L} .mini-map { top: var(--mui-top) !important; bottom: var(--mui-bar) !important; }
 /* Mapa świata leży nad pionowymi belkami kolumn, więc mieści się między nimi (szerokości kolumn z belkami). */
 ${L} .mini-map { left: var(--mui-lw) !important; right: var(--mui-rw) !important; width: auto !important; }
 /* Panel z przyciskami i listą map oddziela od mapy ta sama pionowa belka co kolumny (cienie w kolorach jej listew, więc bez dodatkowych elementów). */
@@ -193,94 +200,68 @@ ${P} .mini-map :is(.mini-map-panel, .mini-map-content) { box-shadow: -1px 0 0 #3
 /* Lista map: szary tekst gry na zieleni jest nieczytelny, więc kolory jak na listach w oknach. */
 ${P} .mini-map .one-location-on-list { color: var(--mui-muted) !important; }
 ${P} .mini-map .one-location-on-list:hover { color: var(--mui-title) !important; }
-/* Belki: tło gry (.bg) na szerokość mapy, zielona faktura kolumn i listwa w kolorach pionowych belek ramki. */
-${L} .positioner:is(.top, .bottom) .bg {
-    position: absolute !important;
-    left: var(--mui-lw) !important;
-    right: var(--mui-rw) !important;
-    width: auto !important;
-    height: var(--mui-bar) !important;
-    box-shadow: none !important;
-}
-${L} .positioner.bottom .bg { left: 0 !important; right: 0 !important; }
+/* Belki: zielona faktura kolumn i listwa w kolorach pionowych belek ramki od strony mapy. */
 ${L} .positioner.top .bg {
-    top: 0 !important;
-    height: var(--mui-top) !important;
+    box-shadow: none !important;
     background: linear-gradient(180deg, #433919 0px 1px, #492411 1px 2px, #332c09 2px 3px, #241e0a 3px 4px, #332c09 4px 5px, #573319 5px 6px, #322b16 6px 7px) 0 100% / 100% 7px no-repeat,
         linear-gradient(rgba(0, 0, 0, .35), transparent 60%), var(--mui-surface) !important;
 }
-/* Dolna belka: pas 52 px na całą szerokość (w tym 7 px listwy u góry). Gdy dodatkowy pasek ma widget, nad belką jest występ
-   na szerokość paska (--mui-ll / --mui-rl, 0 = bez występu), rysowany przez kontener paska (niżej). */
-${L} { --mui-ll: 0px; --mui-rl: 0px; --mui-ledge: 46px; }
-${L}:has(.bottom-left-additional .widget-button) { --mui-ll: calc(2px + 7 * 44px + 9px); }
-${L}:has(.bottom-right-additional .widget-button) { --mui-rl: calc(2px + 7 * 44px + 9px); }
 ${L} .positioner.bottom .bg {
-    top: auto !important;
-    bottom: 0 !important;
-    height: var(--mui-bar) !important;
+    box-shadow: none !important;
     background:
         linear-gradient(0deg, #433919 0px 1px, #492411 1px 2px, #332c09 2px 3px, #241e0a 3px 4px, #332c09 4px 5px, #573319 5px 6px, #322b16 6px 7px) 0 0 / 100% 7px no-repeat,
         linear-gradient(transparent 40%, rgba(0, 0, 0, .35)),
         var(--mui-tex) left 0 bottom 0, var(--mui-panel) !important;
 }
-/* Występ pod dodatkowym paskiem: od górnej listwy belki (45 px od dołu okna) do górnej listwy kolumny (98 px), z zaokrąglonym rogiem od strony mapy.
-   Listwa to cienie w kolorach listew belki, więc idzie za zaokrągleniem. Faktura jest wyrównana do dołu okna, jak w belce, więc nie ma szwu.
-   Drugi element (::after) to wklęsły łuk w miejscu, gdzie ściana występu przechodzi w listwę belki. Kontener paska przepuszcza kliknięcia, występ nie. */
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::before,
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::after {
+/* Występ pod dodatkowym (drugim) rzędem widgetów: podkładkę gry chowamy i rysujemy występ od paska (stoi 50 px nad dołem,
+   belka ma 60 px): od 6 px nad paskiem do dolnej krawędzi listwy belki, z zaokrąglonym rogiem od strony mapy; listwa to cienie
+   w kolorach listew belki, więc idzie za zaokrągleniem, a ::after to wklęsły łuk, gdzie ściana występu przechodzi w listwę belki.
+   Tylko gdy w pasku jest widget: atrybut data-mcl-w ustawia skrypt (selektor „ma dziecko” Chromium sprawdza przy każdej zmianie w pasku). */
+${L} .positioner.bottom :is(.bg-additional-widget-left, .bg-additional-widget-right) { background: none !important; }
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::before,
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::after {
     content: "";
     position: absolute;
     z-index: 0;
     pointer-events: auto;
 }
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::before {
-    bottom: -1px;
-    height: 53px;
-    background: linear-gradient(rgba(0, 0, 0, .3), transparent 18px), var(--mui-tex) left 0 bottom -45px, var(--mui-panel);
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::before {
+    top: -6px;
+    bottom: -3px;
+    background: linear-gradient(rgba(0, 0, 0, .3), transparent 18px), var(--mui-tex) left 0 bottom -53px, var(--mui-panel);
 }
-${L} .main-buttons-container.bottom-left-additional:has(.widget-button)::before {
-    left: -2px;
-    width: var(--mui-ll);
+${L} .main-buttons-container.bottom-left-additional[data-mcl-w="1"]::before {
+    left: -3px;
+    right: -9px;
     border-top-right-radius: 12px;
     box-shadow: inset -1px 1px 0 #322b16, inset -2px 2px 0 #573319, inset -3px 3px 0 #332c09, inset -4px 4px 0 #241e0a, inset -5px 5px 0 #332c09, inset -6px 6px 0 #492411, inset -7px 7px 0 #433919;
 }
-${L} .main-buttons-container.bottom-right-additional:has(.widget-button)::before {
-    right: -2px;
-    width: var(--mui-rl);
+${L} .main-buttons-container.bottom-right-additional[data-mcl-w="1"]::before {
+    right: -3px;
+    left: -9px;
     border-top-left-radius: 12px;
     box-shadow: inset 1px 1px 0 #322b16, inset 2px 2px 0 #573319, inset 3px 3px 0 #332c09, inset 4px 4px 0 #241e0a, inset 5px 5px 0 #332c09, inset 6px 6px 0 #492411, inset 7px 7px 0 #433919;
 }
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional):has(.widget-button)::after {
+${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)[data-mcl-w="1"]::after {
     --mui-arc: transparent 12px, #322b16 12px 13px, #573319 13px 14px, #332c09 14px 15px, #241e0a 15px 16px, #332c09 16px 17px, #492411 17px 18px, #433919 18px 19px, transparent 19px;
-    bottom: -1px;
+    bottom: -3px;
     width: 19px;
     height: 19px;
 }
-${L} .main-buttons-container.bottom-left-additional:has(.widget-button)::after {
-    left: calc(var(--mui-ll) - 9px);
-    background: radial-gradient(circle at 100% 0, var(--mui-arc)), var(--mui-tex) left calc(7px - var(--mui-ll)) bottom -45px, var(--mui-panel);
+${L} .main-buttons-container.bottom-left-additional[data-mcl-w="1"]::after {
+    left: calc(100% + 2px);
+    background: radial-gradient(circle at 100% 0, var(--mui-arc)), var(--mui-tex) left 0 bottom -53px, var(--mui-panel);
     -webkit-mask: radial-gradient(circle at 100% 0, transparent 12px, #000 12px);
     mask: radial-gradient(circle at 100% 0, transparent 12px, #000 12px);
 }
-${L} .main-buttons-container.bottom-right-additional:has(.widget-button)::after {
-    right: calc(var(--mui-rl) - 9px);
-    background: radial-gradient(circle at 0 0, var(--mui-arc)), var(--mui-tex) left 0 bottom -45px, var(--mui-panel);
+${L} .main-buttons-container.bottom-right-additional[data-mcl-w="1"]::after {
+    right: calc(100% + 2px);
+    background: radial-gradient(circle at 0 0, var(--mui-arc)), var(--mui-tex) left 0 bottom -53px, var(--mui-panel);
     -webkit-mask: radial-gradient(circle at 0 0, transparent 12px, #000 12px);
     mask: radial-gradient(circle at 0 0, transparent 12px, #000 12px);
 }
-/* Gra przy dodatkowym pasku podnosi czat o 49 px, a tu skraca się już cała kolumna nad występem, więc czat sięga do dołu kolumny. */
-${L} .main-column.left-column .new-chat-window { bottom: 0 !important; }
-/* Paski widgetów w belkach w domyślnym rozmiarze gry (gra liczy od niego przeciąganie i puste pola w trybie edycji). */
-${L} .main-buttons-container:is(.top-left, .top-right) { top: 0 !important; bottom: auto !important; }
-/* Pasek ma 45 px, a widget 44 px przy jego górze; na dolnej belce przesuwamy pasek o 1 px w dół, żeby widgety dotykały dolnej krawędzi okna. */
-${L} .main-buttons-container:is(.bottom-left, .bottom-right) { bottom: -1px !important; top: auto !important; }
-${L} .main-buttons-container.top-left { left: calc(var(--mui-lw) + 2px) !important; }
-${L} .main-buttons-container.bottom-left { left: 2px !important; }
-${L} .main-buttons-container.top-right { right: calc(var(--mui-rw) + 2px) !important; }
-${L} .main-buttons-container.bottom-right { right: 2px !important; }
-/* Obwódka jak przyciski motywu: zaokrąglona, z fazą (jasna u góry i po lewej, ciemna u dołu i po prawej) i brązową linią na zewnątrz.
+/* Jak przyciski w prawej kolumnie starego interfejsu: cienka złota ramka z ciemną linią wewnątrz i na zewnątrz.
    Tła nie ruszamy, bo dodatki (np. M2) rysują w nim swoje ikony. */
-/* Jak przyciski w prawej kolumnie starego interfejsu: cienka złota ramka z ciemną linią wewnątrz i na zewnątrz. */
 ${L} .main-buttons-container .widget-button {
     border: 1px solid #b8903e !important;
     border-radius: 3px !important;
@@ -292,16 +273,60 @@ ${L} .main-buttons-container .widget-button {
 }
 ${L} .main-buttons-container .widget-button::before { box-shadow: none !important; border-radius: 2px !important; }
 ${L} .main-buttons-container .widget-button:hover { filter: brightness(1.1); }
-/* Dodatkowe dolne paski jak w starym interfejsie: rząd nad dolnym paskiem przy krawędzi okna, na występie dolnej belki.
-   Występ i przesunięcie kolumny w górę tylko wtedy, gdy na pasku jest widget. */
-${L} .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional) { bottom: 46px !important; top: auto !important; }
-${L} .main-buttons-container.bottom-left-additional { left: 2px !important; }
-${L} .main-buttons-container.bottom-right-additional { right: 2px !important; }
-/* Podkładki gry pod dodatkowymi paskami zastępuje występ dolnej belki (wyżej). */
-${L} .positioner.bottom :is(.bg-additional-widget-left, .bg-additional-widget-right) { display: none !important; }
-/* Kolumna nad występem kończy się na jego górnej listwie. */
-${L}:has(.bottom-left-additional .widget-button) .main-column.left-column,
-${L}:has(.bottom-right-additional .widget-button) .main-column.right-column { bottom: calc(var(--mui-bar) + var(--mui-ledge)) !important; }
+
+/* --- chowane belki --- */
+/* Każdą belkę (górną i dolną) można przypiąć albo schować: zakładka na środku krawędzi belki przełącza tryb.
+   Schowana belka zwalnia miejsce (mapa i kolumny sięgają krawędzi ekranu, gra przelicza rozmiar mapy),
+   a po najechaniu na zakładkę wysuwa się nad mapę i chowa chwilę po zjechaniu kursorem. */
+.mcl-bar-tab, .mcl-bar-edge { display: none; }
+${L} .positioner .mcl-bar-tab {
+    display: block;
+    position: absolute;
+    left: 50%;
+    z-index: 5;
+    width: 44px;
+    height: 14px;
+    margin-left: -22px;
+    cursor: pointer;
+    background: ${CHEVRON_UP} 50% 50% / 12px 12px no-repeat, var(--mui-panel);
+    box-shadow: 0 0 0 1px #b8903e, 0 0 0 2px #1a1408;
+    opacity: .6;
+}
+${L} .positioner .mcl-bar-tab:hover { opacity: 1; }
+${L} .positioner.top .mcl-bar-tab { top: 100%; border-radius: 0 0 3px 3px; }
+${L} .positioner.bottom .mcl-bar-tab { bottom: 60px; border-radius: 3px 3px 0 0; background-image: ${CHEVRON_DOWN}; }
+/* Schowana: strzałka pokazuje kierunek wysunięcia. */
+${TA} .positioner.top .mcl-bar-tab { top: calc(100% + 10px); background-image: ${CHEVRON_DOWN}; opacity: .85; }
+/* Niewidoczny mostek nad zakładką wypełnia 10 px przerwy między nią a belką: bez niego kursor w czasie wysuwania
+   trafiał w przerwę, belka gubiła najechanie i zatrzymywała się w połowie. */
+${TA} .positioner.top .mcl-bar-tab::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 10px; }
+${BA} .positioner.bottom .mcl-bar-tab { bottom: 0; background-image: ${CHEVRON_UP}; opacity: .85; }
+/* Motyw zdejmuje przycinanie warstwy interfejsu, więc schowana belka wystawałaby poza mapę. Przy schowanej belce przycinamy warstwę
+   do krawędzi jej obramowania (7 px, w którym leży ramka mapy); dalej jest już tło poza ekranem gry. */
+${TA}, ${BA} { clip-path: inset(0); }
+/* Górna schowana: belka poza ekranem, mapa i kolumny od samej góry. Przesunięcie o 10 px więcej niż wysokość belki (64 px),
+   bo przycięcie zostawia nad warstwą 7 px na ramkę; zakładka schodzi o tyle samo, żeby została na krawędzi mapy. */
+${TG} :is(.game-layer, .echh-layer) { top: 0 !important; }
+${TA} .main-column { top: 0 !important; }
+${TA} .positioner.top { translate: 0 -74px; transition: translate .2s ease .35s; }
+${TA} .positioner.top:hover { translate: 0 0; transition-delay: 0s; }
+/* Dolna schowana: przesuwamy wszystko z belki oprócz okna walki i dialogu z NPC (też siedzą w dolnej belce;
+   dialog gra centruje przez translate: -50%, więc nasz translate by go przesunął). */
+${BG} :is(.game-layer, .echh-layer) { bottom: 0 !important; }
+${BA} .main-column { bottom: 0 !important; }
+${BA} { --mui-bar: 0px; }
+${BA} .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 130px; transition: translate .2s ease .35s; }
+/* Schowana belka nie łapie kursora całym swoim prostokątem: wysuwa ją tylko pas 8 px na samej krawędzi ekranu i zakładka. */
+${BA} .positioner.bottom { pointer-events: none !important; }
+${BA} .positioner.bottom > :not(.bg-additional-widget-left, .bg-additional-widget-right) { pointer-events: auto; }
+${BA} .positioner.bottom > .mcl-bar-edge { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 8px; }
+/* Najechanie na dialog albo okno walki (dzieci belki) nie wysuwa belki: atrybut data-mcl-hot ustawia skrypt. */
+${BA} .positioner.bottom[data-mcl-hot] > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 0; transition-delay: 0s; }
+/* Tryb edycji widgetów: obie belki zawsze wysunięte, żeby było widać i przeciągać widgety. */
+${TA}.widget-edit-mode .positioner.top,
+${BA}.widget-edit-mode .positioner.bottom > :not(.battle-controller, .dialogue-window, .mcl-bar-tab, .mcl-bar-edge) { translate: 0 0 !important; transition-delay: 0s !important; }
+/* Okno walki stoi w grze 45 px nad dołem (nachodzi na belkę); bez belki dosuwamy je do krawędzi ekranu. */
+${BA} .positioner.bottom > .battle-controller { bottom: 0 !important; }
 /* Sloty szybkiego użycia jednym rzędem bez przerwy na środku (gra zostawia tam miejsce na kulę HP), na środku dolnej belki
    (45 px nad listwą, slot 39 px): sloty 1–4 kończą się na środku panelu, 5–8 zaczynają się tuż za nim. */
 ${L} .bottom-panel-of-bottom-positioner .slots { bottom: 3px !important; }
@@ -1124,6 +1149,58 @@ ${P} .search-component:not(.border-window.transparent .search-component) .search
     applyAccent(ACCENTS[accents()]);
     applyEnabled(read(KEY_ENABLED, '1') === '1');
 
+    // Chowane belki: tryb każdej belki (pin = zawsze widoczna, auto = chowana) zapamiętany w localStorage.
+    // Po zmianie gra musi przeliczyć rozmiar mapy, więc wysyłamy jej zdarzenie resize.
+    const BARS = { top: 'mcl_bar_top', bottom: 'mcl_bar_bottom' };
+    const relayout = () => window.dispatchEvent(new Event('resize'));
+    const applyBar = (bar, mode) => (mode === 'auto' ? root.setAttribute(`data-mcl-${bar}`, 'auto') : root.removeAttribute(`data-mcl-${bar}`));
+    Object.keys(BARS).forEach((bar) => applyBar(bar, read(BARS[bar], 'pin')));
+    const setBar = (bar, mode) => {
+        write(BARS[bar], mode);
+        applyBar(bar, mode);
+        relayout();
+    };
+    // Dolna chowana belka wysuwa się po najechaniu, ale nie nad oknem walki i dialogiem z NPC (też siedzą w belce).
+    // mouseover/mouseout lecą tylko przy zmianie elementu pod kursorem, a atrybut zmieniamy tylko przy zmianie stanu.
+    const watchBottomHover = (pos) => {
+        const setHot = (on) => {
+            if (on !== pos.hasAttribute('data-mcl-hot')) pos.toggleAttribute('data-mcl-hot', on);
+        };
+        pos.addEventListener('mouseover', (e) => {
+            const skip = e.target.closest('.battle-controller, .dialogue-window');
+            setHot(!(skip && skip.parentNode === pos));
+        });
+        pos.addEventListener('mouseout', (e) => {
+            if (!pos.contains(e.relatedTarget)) setHot(false);
+        });
+    };
+    const ensureBarTabs = () => {
+        Object.keys(BARS).forEach((bar) => {
+            const pos = document.querySelector(`.game-window-positioner.classic-interface .interface-layer .positioner.${bar}`);
+            if (!pos || pos.querySelector(':scope > .mcl-bar-tab')) return;
+            const tab = document.createElement('div');
+            tab.className = 'mcl-bar-tab';
+            tab.title = 'Kliknij: przypnij / chowaj belkę';
+            tab.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setBar(bar, read(BARS[bar], 'pin') === 'auto' ? 'pin' : 'auto');
+            });
+            pos.appendChild(tab);
+            if (bar === 'bottom') {
+                // Cienki pas na samej dolnej krawędzi ekranu: wysuwa schowaną belkę (sam prostokąt belki już nie).
+                const edge = document.createElement('div');
+                edge.className = 'mcl-bar-edge';
+                pos.appendChild(edge);
+                watchBottomHover(pos);
+            }
+        });
+    };
+    // Występ pod drugim rzędem widgetów: data-mcl-w="1", gdy w pasku jest widget; atrybut zmieniamy tylko przy zmianie.
+    const markWidgetRows = () => document.querySelectorAll('.interface-layer .main-buttons-container:is(.bottom-left-additional, .bottom-right-additional)').forEach((c) => {
+        const v = c.querySelector('.widget-button') ? '1' : '0';
+        if (c.dataset.mclW !== v) c.dataset.mclW = v;
+    });
+
     // Panel bohatera z lekkiego trybu ma w CSS gry pozycje i rozmiary tylko pod .light-interface. Kopiujemy te reguły
     // (tylko prawej kolumny) pod .classic-interface, żeby panel wyglądał tak samo bez przełączania trybu gry.
     // Arkusz gry ładuje się po starcie skryptu, dlatego próbujemy cyklicznie, aż znajdziemy reguły.
@@ -1167,7 +1244,7 @@ ${P} .search-component:not(.border-window.transparent .search-component) .search
         // Przed naszym arkuszem, żeby nasze reguły układu miały pierwszeństwo przy tej samej wadze.
         style.parentNode.insertBefore(mirror, style);
     };
-    // Mapa ma inny rozmiar, niż przewiduje gra (bez belek), więc po starcie prosimy grę
+    // Gdy belki są schowane, mapa ma inny rozmiar, niż przewiduje gra, więc po starcie prosimy grę
     // o przeliczenie rozmiaru jak przy zmianie okna.
     // Nazwę mapy, współrzędne (oba z panelu bohatera) i ping (z dolnej belki) przenosimy do kontenera w prawym dolnym rogu mapy.
     // To te same elementy gry, więc gra dalej je aktualizuje. Po wyłączeniu motywu lub w lekkim trybie gry wracają na swoje miejsca.
@@ -1258,6 +1335,10 @@ ${P} .search-component:not(.border-window.transparent .search-component) .search
         cloneTopRules();
         moveTopParts();
         fitPanelText();
+        if (root.hasAttribute('data-mui')) {
+            ensureBarTabs();
+            markWidgetRows();
+        }
         if (!resized && window.Engine && document.querySelector('.game-layer canvas')) {
             resized = true;
             window.dispatchEvent(new Event('resize'));
@@ -1277,6 +1358,7 @@ ${P} .search-component:not(.border-window.transparent .search-component) .search
             const enabled = !root.hasAttribute('data-mui');
             write(KEY_ENABLED, enabled ? '1' : '0');
             applyEnabled(enabled);
+            relayout();
         }
     }, true);
 })();
