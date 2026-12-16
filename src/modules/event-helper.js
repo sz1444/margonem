@@ -20,9 +20,11 @@ const OPACITY_KEY = 'mapSyncOpacityLvl';
 const TAB_KEY = 'mapSync_currentTab';
 const HIDDEN_KEY = 'mapSync_hiddenBosses';
 const ALERT_KEY = 'mapsync-userKey';
+const GROUP_KEY = 'mapSync_alertGroup';   // grupa wołań o pomoc: '' (wszyscy) albo 'zinga'
+const ZINGA_GROUP = 'zinga';
 const RADAR_TTL = 3 * 60 * 1000;
-const RADAR_RESEND = 15 * 1000;     // serwer trzyma raport 30 s
-const RADAR_MIN_INTERVAL = 5 * 1000;   // tłoczne mapy (DA): nie częściej niż co 5 s
+const RADAR_RESEND = 5 * 1000;      // serwer trzyma raport 15 s
+const RADAR_MIN_INTERVAL = 2 * 1000;   // nie częściej niż co 2 s (limit serwera)
 const RADAR_MAX_PLAYERS = 40;          // serwer zrywa połączenie przy wiadomości > 5 KB
 const RADAR_ENEMY_COLOR = '#ef4444';
 
@@ -137,6 +139,7 @@ const containerHtml = isMinimized => `
                 <div style="display: flex; gap: 3px; margin-bottom: 6px; padding: 0;" id="tabsHeader">
                     <button id="filterBtn" class="nav-btn" style="cursor: pointer; padding: 3px 6px; font-size: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 3px;">⌛</button>
                     <button id="hideBtn" class="nav-btn" title="Ukryj / pokaż herosów" style="cursor: pointer; padding: 3px 6px; font-size: 10px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 3px;">👁</button>
+                    <label id="zingaLabel" title="Wołania o pomoc wysyłasz i widzisz tylko w grupie Żinga" style="display: flex; align-items: center; gap: 2px; cursor: pointer; font-size: 10px; white-space: nowrap;"><input type="checkbox" id="zingaCheck" style="margin: 0; cursor: pointer;">Żinga</label>
                 </div>
                 <div class="scroll-wrapper small-bar" style="position: relative;">
                     <div class="scroll-pane" id="mapSyncListContainer">
@@ -200,6 +203,7 @@ export default {
         let tabButtons = [];
         let hiddenBosses = loadJSON(HIDDEN_KEY, []);   // id kolumn ukrytych przez gracza
         let editHidden = false;                        // tryb wyboru: kliknięcie zakładki ukrywa / pokazuje herosa
+        let alertGroup = localStorage.getItem(GROUP_KEY) === ZINGA_GROUP ? ZINGA_GROUP : '';
         let loopsStarted = false;
         let radarData = {};          // rowId mapy -> { players, ts }
         let currentRowId = null;     // mapa eventowa, na której stoi bohater
@@ -231,6 +235,8 @@ export default {
         const filterBtn = $('#filterBtn');
         const hideBtn = $('#hideBtn');
         const listContainer = $('#mapSyncListContainer');
+        const zingaLabel = $('#zingaLabel');
+        const zingaCheck = $('#zingaCheck');
 
         const isMinimized = () => container.style.height === MIN_HEIGHT;
 
@@ -277,6 +283,13 @@ export default {
             else render();
         };
 
+        // Żinga: wołania o pomoc tylko w obrębie grupy (drugi klan ich nie widzi i odwrotnie).
+        zingaCheck.checked = alertGroup === ZINGA_GROUP;
+        zingaCheck.onchange = () => {
+            alertGroup = zingaCheck.checked ? ZINGA_GROUP : '';
+            localStorage.setItem(GROUP_KEY, alertGroup);
+        };
+
         listContainer.addEventListener('wheel', e => e.stopPropagation(), { passive: false });
 
         // --- dane z serwera ---
@@ -286,7 +299,7 @@ export default {
         }
 
         function sendGlobalAlert(text) {
-            sendJSON(socket, { type: 'send_alert', data: { text, sender: getHeroName('???'), ts: Date.now() } });
+            sendJSON(socket, { type: 'send_alert', data: { text, group: alertGroup, sender: getHeroName('???'), ts: Date.now() } });
         }
 
         function getCell(id) {
@@ -353,7 +366,7 @@ export default {
                     else delete radarData[msg.map];
                     updateMapColors();
                 } else if (msg.type === 'global_alert') {
-                    showGlobalModal(msg.data);
+                    if ((msg.data?.group || '') === alertGroup) showGlobalModal(msg.data);
                 }
             };
 
@@ -405,7 +418,7 @@ export default {
         // --- radar: kto (poza graczami z dodatkiem) stoi na mapie ---
 
         /**
-         * Wysyła listę graczy, których widzimy na mapie: przy zmianie (max co 5 s), inaczej co 15 s. Wrogowie pierwsi, max 40.
+         * Wysyła listę graczy, których widzimy na mapie: przy zmianie (max co 2 s), inaczej co 5 s. Wrogowie pierwsi, max 40.
          * Serwer sumuje raporty wszystkich graczy z mapy (każdy widzi inny kawałek przez mgłę wojny).
          */
         function reportRadar() {
@@ -501,6 +514,7 @@ export default {
             });
             tabsHeader.appendChild(filterBtn);
             tabsHeader.appendChild(hideBtn);
+            tabsHeader.appendChild(zingaLabel);
             hideBtn.classList.toggle('active', editHidden);
             hideBtn.style.backgroundColor = editHidden ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0,0,0,0.2)';
             updateTabTimers();
