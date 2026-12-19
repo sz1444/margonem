@@ -7,6 +7,7 @@
 //   private/hidden-modules-dev.js      ← to samo z __HIDDEN_DEV__ = true (/hidden/modules.js?dev=1)
 //   public/thema-si.user.js     ← samodzielny skrypt Tampermonkeya (źródło: src/userscripts/), bez ładowania z serwera
 //   public/thema-dark.user.js   ← motyw Dark UI, też samodzielny skrypt Tampermonkeya (kopia pod starym adresem public/modern-clean.user.js)
+//   public/route-creator.user.js ← kreator tras dla graczy, też samodzielny skrypt Tampermonkeya
 // Ładowane przez eval w kontekście Tampermonkeya.
 //   npm run build      → produkcyjny (obfuskacja)
 //   npm run build:dev  → bez obfuskacji, czytelny (do debugowania)
@@ -124,6 +125,8 @@ const USERSCRIPTS = [
     { entry: 'src/userscripts/thema-dark.user.js', out: 'public/thema-dark.user.js', minify: true },
     // Stary adres: wcześniej zainstalowane kopie sprawdzają aktualizacje tutaj, dostają nagłówek z nowym adresem i dalej aktualizują się już z niego.
     { entry: 'src/userscripts/thema-dark.user.js', out: 'public/modern-clean.user.js', minify: true },
+    // Kreator tras dla graczy: skopiowany kod to wpis do src/modules/routing/routes.json.
+    { entry: 'src/userscripts/route-creator.user.js', out: 'public/route-creator.user.js', minify: true },
 ];
 
 // CSS w szablonie `const CSS = \`...\``: bez komentarzy i zbędnych białych znaków (esbuild nie zmienia treści napisów).
