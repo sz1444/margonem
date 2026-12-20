@@ -250,7 +250,7 @@ export default {
         setupOpacityButton(container, $('#opacityBtn'), OPACITY_KEY, 4);
 
         makeClosable(container, {
-            button: $('#minBtn'), title: 'Event Heros Helper', icon: DOCK_ICONS.calendar, storageKey: CLOSED_KEY,
+            button: $('#minBtn'), title: 'Event Heros Helper', icon: DOCK_ICONS.crown, storageKey: CLOSED_KEY,
             collapse: collapsed => {
                 if (collapsed) {
                     if (!isMinimized()) container.dataset.prevHeight = container.style.height;

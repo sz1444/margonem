@@ -139,7 +139,7 @@ export default {
         makeDraggable(panel, { handle: panel.querySelector('#llWidgetHeader'), storageKey: POS_KEY, threshold: 0 });
 
         makeClosable(panel, {
-            button: panel.querySelector('#llWidgetToggle'), title: 'Przypięte Timery', icon: DOCK_ICONS.clock, storageKey: CLOSED_KEY,
+            button: panel.querySelector('#llWidgetToggle'), title: 'Przypięte Timery', icon: DOCK_ICONS.timer, storageKey: CLOSED_KEY,
             collapse: collapsed => {
                 if (collapsed) panel.dataset.prevHeight = panel.style.height || savedSize.height;
                 panel.style.setProperty('height', collapsed ? COLLAPSED_HEIGHT : panel.dataset.prevHeight || savedSize.height, 'important');

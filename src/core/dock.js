@@ -11,41 +11,45 @@ const DOCK_ID = 'groliDock';
 const POS_KEY = 'groliDock_pos';
 const FOLDED_KEY = 'groliDock_folded';
 
-const svg = body => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const svg = (body, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
+// Ikonki dwutonowe: główny kształt (FILL) ma lekkie wypełnienie w kolorze obrysu.
+const FILL = 'fill="currentColor" fill-opacity=".22"';
 export const DOCK_ICONS = {
-    calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
-    skull: svg('<path d="M12 3a8 8 0 0 0-8 8c0 3 1.5 5 4 6v4h8v-4c2.5-1 4-3 4-6a8 8 0 0 0-8-8zM12 18v3"/><circle cx="9" cy="11.5" r="1.2"/><circle cx="15" cy="11.5" r="1.2"/>'),
-    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
-    globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
-    group: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2.3.8 3.5 2.7 3.5 5.5"/>'),
-    map: svg('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
-    shield: svg('<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M12 8v7M9 11h6"/>'),
+    crown: svg(`<path ${FILL} d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29l4.27-3.66a.5.5 0 0 1 .8.52l-2.83 10.25a1 1 0 0 1-.96.73H5.81a1 1 0 0 1-.96-.73L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.66a1 1 0 0 0 1.52-.29z"/><path d="M5 21h14"/>`),
+    skull: svg(`<path ${FILL} d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><path d="M12 16.5v.5"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/>`),
+    timer: svg(`<circle ${FILL} cx="12" cy="14" r="8"/><path d="M10 2h4M12 14l3-3"/>`),
+    globe: svg(`<circle ${FILL} cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>`),
+    invite: svg(`<circle ${FILL} cx="9" cy="7" r="4"/><path ${FILL} d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M19 8v6M22 11h-6"/>`),
+    map: svg(`<path ${FILL} d="M18 8c0 3.6-3.9 7.4-5.4 8.8a1 1 0 0 1-1.2 0C9.9 15.4 6 11.6 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="1.5" fill="currentColor"/><path d="M8.7 14H5a1 1 0 0 0-.95.68l-2 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .95-1.32l-2-6A1 1 0 0 0 19 14h-3.7"/>`),
+    shield: svg(`<path ${FILL} d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8.5v6M9 11.5h6"/>`),
 };
 
 const CSS = `
     #${DOCK_ID} {
-        position: fixed; z-index: 10000; display: flex; flex-direction: column; gap: 2px; padding: 2px;
-        background: rgba(10, 10, 14, 0.9); border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; user-select: none;
+        position: fixed; z-index: 10000; display: flex; flex-direction: column; gap: 3px; padding: 3px; user-select: none;
+        background: rgba(13, 13, 17, 0.94); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; box-shadow: 0 3px 12px rgba(0,0,0,0.5);
     }
-    #${DOCK_ID} .groli-dock-list { display: flex; flex-direction: column; gap: 2px; }
+    #${DOCK_ID} .groli-dock-list { display: flex; flex-direction: column; gap: 3px; }
     #${DOCK_ID}.folded .groli-dock-list { display: none; }
     #${DOCK_ID} .groli-dock-btn {
-        position: relative; width: 28px; height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
-        border: 1px solid transparent; border-radius: 6px; color: #8b8b8b; cursor: pointer;
+        position: relative; width: 30px; height: 30px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+        border-radius: 7px; color: #8a8a94; cursor: pointer; transition: color .15s, background-color .15s;
     }
-    #${DOCK_ID} .groli-dock-btn:hover { color: #fff; }
-    #${DOCK_ID} .groli-dock-btn.active { color: #5fe06a; }
-    #${DOCK_ID} .groli-dock-btn.active:hover { color: #8df596; }
+    #${DOCK_ID} .groli-dock-btn svg { display: block; }
+    #${DOCK_ID} .groli-dock-btn:hover { color: #fff; background-color: rgba(255,255,255,0.09); }
+    #${DOCK_ID} .groli-dock-btn.active { color: #5fe06a; background-color: rgba(95,224,106,0.13); }
+    #${DOCK_ID} .groli-dock-btn.active:hover { color: #8df596; background-color: rgba(95,224,106,0.22); }
+    #${DOCK_ID} .groli-dock-fold { height: 20px; color: #d5d5da; border: 1px solid rgba(95,224,106,0.5); }
+    #${DOCK_ID} .groli-dock-fold:hover { border-color: #5fe06a; }
+    #${DOCK_ID}.folded .groli-dock-fold svg { transform: rotate(180deg); }
     /* Dymek z nazwą: po prawej, a gdy pasek stoi w prawej połowie ekranu — po lewej. */
     #${DOCK_ID} .groli-dock-btn:hover::after {
-        content: attr(data-tip); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%);
-        padding: 3px 7px; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; background: rgba(10, 10, 14, 0.95);
-        color: #eee; font: 11px Verdana, sans-serif; white-space: nowrap; pointer-events: none;
+        content: attr(data-tip); position: absolute; left: calc(100% + 9px); top: 50%; transform: translateY(-50%);
+        padding: 4px 8px; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; background: rgba(13, 13, 17, 0.96);
+        color: #eee; font: 11px/14px Verdana, sans-serif; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
     }
-    #${DOCK_ID}.tip-left .groli-dock-btn:hover::after { left: auto; right: calc(100% + 8px); }
-    #${DOCK_ID} .groli-dock-fold { border-color: #3fae4a; color: #fff; }
-    #${DOCK_ID}.folded .groli-dock-fold svg { transform: rotate(180deg); }
+    #${DOCK_ID}.tip-left .groli-dock-btn:hover::after { left: auto; right: calc(100% + 9px); }
 `;
 
 function getDock() {
@@ -60,7 +64,7 @@ function getDock() {
     dock.style.left = pos.left;
     dock.classList.toggle('folded', loadFlag(FOLDED_KEY));
     dock.innerHTML = `
-        <div class="groli-dock-btn groli-dock-fold" data-tip="Dodatki">${svg('<path d="M5 15l7-7 7 7"/>')}</div>
+        <div class="groli-dock-btn groli-dock-fold" data-tip="Dodatki">${svg('<path d="M6 15l6-6 6 6"/>', 14)}</div>
         <div class="groli-dock-list"></div>
     `;
     document.body.appendChild(dock);

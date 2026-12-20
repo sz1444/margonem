@@ -255,7 +255,7 @@ export function createQuickParty({
     name = 'Quick Party',
     description = 'Szybkie tworzenie grupy z listy graczy na mapie.',
     title = 'Quick Party',
-    dockIcon = DOCK_ICONS.group,
+    dockIcon = DOCK_ICONS.invite,
     panelId = 'pqiPanel',
     storagePrefix = 'pqi',
     columnBreakpoints = COLUMN_BREAKPOINTS,
