@@ -1,14 +1,13 @@
 // Pasek ikonek dodatków: klik w ikonkę otwiera / zamyka okno (zamknięte znika całkiem), otwarte świecą na zielono.
 // Hub i ukryte dodatki to osobne bundle — pasek jest jeden na stronę, więc jego stan trzymamy w DOM.
 import { injectStyle } from './dom.js';
-import { loadJSON, loadFlag, saveFlag } from './storage.js';
-import { makeDraggable } from './drag.js';
+import { loadFlag, saveFlag } from './storage.js';
 
 // Na razie tylko w wersjach dev (/hub.js?mode=dev, /hidden.js?dev=true); w zwykłych przycisk zwija okno jak dotąd.
 const DOCK_ENABLED = __HUB_DEV__ || __HIDDEN_DEV__;
 
 const DOCK_ID = 'groliDock';
-const POS_KEY = 'groliDock_pos';
+const EDGE_GAP = 6;   // odstęp od krawędzi okna gry
 const FOLDED_KEY = 'groliDock_folded';
 
 const svg = (body, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -43,13 +42,11 @@ const CSS = `
     #${DOCK_ID} .groli-dock-fold { height: 20px; color: #d5d5da; border: 1px solid rgba(95,224,106,0.5); }
     #${DOCK_ID} .groli-dock-fold:hover { border-color: #5fe06a; }
     #${DOCK_ID}.folded .groli-dock-fold svg { transform: rotate(180deg); }
-    /* Dymek z nazwą: po prawej, a gdy pasek stoi w prawej połowie ekranu — po lewej. */
     #${DOCK_ID} .groli-dock-btn:hover::after {
         content: attr(data-tip); position: absolute; left: calc(100% + 9px); top: 50%; transform: translateY(-50%);
         padding: 4px 8px; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; background: rgba(13, 13, 17, 0.96);
         color: #eee; font: 11px/14px Verdana, sans-serif; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
     }
-    #${DOCK_ID}.tip-left .groli-dock-btn:hover::after { left: auto; right: calc(100% + 9px); }
 `;
 
 function getDock() {
@@ -57,11 +54,8 @@ function getDock() {
     if (existing) return existing;
 
     injectStyle(CSS);
-    const pos = loadJSON(POS_KEY, { top: '40%', left: '8px' });
     const dock = document.createElement('div');
     dock.id = DOCK_ID;
-    dock.style.top = pos.top;
-    dock.style.left = pos.left;
     dock.classList.toggle('folded', loadFlag(FOLDED_KEY));
     dock.innerHTML = `
         <div class="groli-dock-btn groli-dock-fold" data-tip="Dodatki">${svg('<path d="M6 15l6-6 6 6"/>', 14)}</div>
@@ -69,24 +63,38 @@ function getDock() {
     `;
     document.body.appendChild(dock);
 
-    makeDraggable(dock, {
-        handle: dock.querySelector('.groli-dock-fold'),
-        storageKey: POS_KEY,
-        onClick: () => {
-            saveFlag(FOLDED_KEY, dock.classList.toggle('folded'));
-            keepOnScreen(dock);
-        },
+    dock.querySelector('.groli-dock-fold').addEventListener('click', e => {
+        e.stopPropagation();
+        saveFlag(FOLDED_KEY, dock.classList.toggle('folded'));
     });
-    dock.addEventListener('pointerenter', () => {
-        dock.classList.toggle('tip-left', dock.offsetLeft > window.innerWidth / 2);
-    });
+    pinToGameCorner(dock);
     return dock;
 }
 
-/** Rosnąc, pasek nie wychodzi poza dół ekranu. */
-function keepOnScreen(dock) {
-    const maxTop = Math.max(0, window.innerHeight - dock.offsetHeight);
-    if (dock.offsetTop > maxTop) dock.style.top = maxTop + 'px';
+/** Trzyma pasek w lewym górnym rogu mapy; kolumna czatu i górna belka gry go nie zasłaniają. */
+function pinToGameCorner(dock) {
+    const layer = document.querySelector('.game-layer') ?? document.querySelector('#GAME_CANVAS, #base');
+    const column = document.querySelector('.interface-layer .main-column.left-column');
+
+    const place = () => {
+        const area = layer?.getBoundingClientRect() ?? { left: 0, top: 0 };
+        const chat = column?.getBoundingClientRect();
+        // Gdy mapa wchodzi pod kolumnę czatu, zaczynamy za kolumną.
+        const left = chat?.width && chat.left <= area.left + 1 ? Math.max(area.left, chat.right) : area.left;
+        dock.style.left = Math.max(0, left) + EDGE_GAP + 'px';
+        dock.style.top = Math.max(0, area.top) + EDGE_GAP + 'px';
+    };
+    place();
+    window.addEventListener('resize', place);
+
+    const sizes = new ResizeObserver(place);
+    for (const el of [layer, column]) if (el) sizes.observe(el);
+    // Otwieranie / zamykanie czatu przełącza klasy okna gry, czasem z animacją.
+    const positioner = document.querySelector('.game-window-positioner');
+    if (positioner) {
+        new MutationObserver(place).observe(positioner, { attributes: true, attributeFilter: ['class', 'style'] });
+        positioner.addEventListener('transitionend', place);
+    }
 }
 
 /**
@@ -106,7 +114,6 @@ export function makeClosable(panel, { button, title, icon, storageKey, onOpen, c
     item.dataset.tip = title;
     item.innerHTML = icon;
     dock.querySelector('.groli-dock-list').appendChild(item);
-    keepOnScreen(dock);
 
     function apply() {
         if (closed) panel.style.setProperty('display', 'none', 'important');
