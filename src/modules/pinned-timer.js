@@ -1,14 +1,15 @@
 import { injectStyle } from '../core/dom.js';
-import { loadJSON, saveJSON, loadFlag, saveFlag } from '../core/storage.js';
+import { loadJSON, saveJSON } from '../core/storage.js';
 import { getBossTimers } from '../core/lootlog.js';
 import { formatHMS } from '../core/format.js';
 import { makeDraggable } from '../core/drag.js';
+import { makeClosable, DOCK_ICONS } from '../core/dock.js';
 import { setupOpacityButton } from '../core/ui.js';
 
 const POS_KEY = 'll_pinned_widget_pos';
 const SIZE_KEY = 'll_pinned_widget_size';
 const OPACITY_KEY = 'll_pinned_widget_opacity';
-const COLLAPSED_KEY = 'll_widget_collapsed';
+const CLOSED_KEY = 'll_widget_collapsed';
 const COLLAPSED_HEIGHT = '28px';
 
 const CSS = `
@@ -96,7 +97,6 @@ export default {
 
         const savedPos = loadJSON(POS_KEY, { top: '493px', left: '391px' });
         const savedSize = loadJSON(SIZE_KEY, { height: '180px', width: '220px' });
-        let isCollapsed = loadFlag(COLLAPSED_KEY);
         let isLoading = true;
         const timers = new Map();
 
@@ -124,9 +124,6 @@ export default {
         const listEl = panel.querySelector('#ll-timers-list');
         const emptyEl = panel.querySelector('#ll-empty-msg');
         const headerText = panel.querySelector('#llWidgetHeaderText');
-        const contentEl = panel.querySelector('#llWidgetContent');
-        const toggleBtn = panel.querySelector('#llWidgetToggle');
-        const iconEl = toggleBtn.querySelector('.ie-icon');
 
         scrollPane.addEventListener('wheel', e => {
             e.stopPropagation();
@@ -135,36 +132,21 @@ export default {
 
         new ResizeObserver(() => {
             const { height, width } = panel.style;
-            if (!isCollapsed && height && height !== COLLAPSED_HEIGHT) saveJSON(SIZE_KEY, { height, width });
+            if (height && height !== COLLAPSED_HEIGHT) saveJSON(SIZE_KEY, { height, width });
         }).observe(panel);
 
         setupOpacityButton(panel, panel.querySelector('#llWidgetOpacityBtn'), OPACITY_KEY, 3);
         makeDraggable(panel, { handle: panel.querySelector('#llWidgetHeader'), storageKey: POS_KEY, threshold: 0 });
 
-        iconEl.style.transition = 'transform 0.3s ease';
-
-        function applyCollapseState() {
-            if (isCollapsed) {
-                panel.dataset.prevHeight = panel.style.height || savedSize.height;
-                panel.style.setProperty('height', COLLAPSED_HEIGHT, 'important');
-                panel.style.setProperty('resize', 'none', 'important');
-                contentEl.style.setProperty('display', 'none', 'important');
-                iconEl.style.transform = 'rotate(45deg)';
-            } else {
-                panel.style.setProperty('height', panel.dataset.prevHeight || savedSize.height, 'important');
-                panel.style.setProperty('resize', 'both', 'important');
-                contentEl.style.setProperty('display', 'flex', 'important');
-                iconEl.style.transform = 'rotate(0deg)';
-            }
-        }
-        applyCollapseState();
-
-        toggleBtn.onclick = e => {
-            e.stopPropagation();
-            isCollapsed = !isCollapsed;
-            saveFlag(COLLAPSED_KEY, isCollapsed);
-            applyCollapseState();
-        };
+        makeClosable(panel, {
+            button: panel.querySelector('#llWidgetToggle'), title: 'Przypięte Timery', icon: DOCK_ICONS.clock, storageKey: CLOSED_KEY,
+            collapse: collapsed => {
+                if (collapsed) panel.dataset.prevHeight = panel.style.height || savedSize.height;
+                panel.style.setProperty('height', collapsed ? COLLAPSED_HEIGHT : panel.dataset.prevHeight || savedSize.height, 'important');
+                panel.style.setProperty('resize', collapsed ? 'none' : 'both', 'important');
+                panel.querySelector('#llWidgetContent').style.setProperty('display', collapsed ? 'none' : 'flex', 'important');
+            },
+        });
 
         function updateCountdown() {
             if (isLoading) {

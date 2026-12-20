@@ -1,11 +1,12 @@
 import { injectStyle, isolateWheel } from '../core/dom.js';
 import { win } from '../core/env.js';
-import { loadJSON, saveJSON, loadFlag, saveFlag } from '../core/storage.js';
+import { loadJSON, saveJSON } from '../core/storage.js';
 import {
     getHeroId, getClanId, getWorldName, getMapPlayers, getPartyMembers, inviteToParty,
     isInParty, isPartyLeader, kickFromParty, leaveParty, givePartyLead,
 } from '../core/game.js';
 import { makeDraggable } from '../core/drag.js';
+import { makeClosable, DOCK_ICONS } from '../core/dock.js';
 import { setupOpacityButton, showTooltip, hideTooltip, tooltipList } from '../core/ui.js';
 
 // Grupa ma 10 miejsc: bohater + 9 zaproszonych.
@@ -118,7 +119,7 @@ const css = panelId => `
     #${panelId} .pqi-btn { display: flex !important; align-items: center; justify-content: center; }
     #${panelId} .pqi-btn .label { width: 100%; text-align: center; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #${panelId} .pqi-btn:hover { filter: brightness(1.2); }
-    /* „Zaznacz grupę” — mały przycisk w prawym górnym rogu, obok zwijania. */
+    /* „Zaznacz grupę” — mały przycisk w prawym górnym rogu, obok zamykania. */
     #${panelId} .pqi-select-party {
         position: absolute; top: 5px; right: 30px; z-index: 2; cursor: pointer;
         width: 14px; height: 14px; display: flex; align-items: center; justify-content: center;
@@ -254,6 +255,7 @@ export function createQuickParty({
     name = 'Quick Party',
     description = 'Szybkie tworzenie grupy z listy graczy na mapie.',
     title = 'Quick Party',
+    dockIcon = DOCK_ICONS.group,
     panelId = 'pqiPanel',
     storagePrefix = 'pqi',
     columnBreakpoints = COLUMN_BREAKPOINTS,
@@ -266,7 +268,7 @@ export function createQuickParty({
 } = {}) {
     const POS_KEY = `${storagePrefix}_widget_pos`;
     const OPACITY_KEY = `${storagePrefix}_widget_opacity`;
-    const COLLAPSED_KEY = `${storagePrefix}_widget_collapsed`;
+    const CLOSED_KEY = `${storagePrefix}_widget_collapsed`;
     const WIDTH_KEY = `${storagePrefix}_widget_width`;
 
     return {
@@ -278,7 +280,6 @@ export function createQuickParty({
             injectStyle(css(panelId));
 
             const savedPos = loadJSON(POS_KEY, { top: '200px', left: '20px' });
-            let isCollapsed = loadFlag(COLLAPSED_KEY);
             // Jednorazowo: po najbliższej walce tworzy nową grupę i się wyłącza.
             let armed = false;
             // Zaznaczeni gracze: id → gracz (tylko obecni na mapie).
@@ -310,28 +311,18 @@ export function createQuickParty({
             }).observe(panel);
 
             const listEl = panel.querySelector('#pqiList');
-            const contentEl = panel.querySelector('#pqiContent');
             const headerText = panel.querySelector('#pqiHeaderText');
-            const iconEl = panel.querySelector('#pqiToggle .ie-icon');
             const armBtn = panel.querySelector('#pqiArm');
 
             isolateWheel(listEl);
             setupOpacityButton(panel, panel.querySelector('#pqiOpacityBtn'), OPACITY_KEY, 3);
             makeDraggable(panel, { handle: panel.querySelector('#pqiHeader'), storageKey: POS_KEY, threshold: 0 });
 
-            iconEl.style.transition = 'transform 0.3s ease';
-            function applyCollapseState() {
-                contentEl.style.display = isCollapsed ? 'none' : 'block';
-                iconEl.style.transform = isCollapsed ? 'rotate(45deg)' : 'rotate(0deg)';
-            }
-            applyCollapseState();
-
-            panel.querySelector('#pqiToggle').onclick = e => {
-                e.stopPropagation();
-                isCollapsed = !isCollapsed;
-                saveFlag(COLLAPSED_KEY, isCollapsed);
-                applyCollapseState();
-            };
+            const closable = makeClosable(panel, {
+                button: panel.querySelector('#pqiToggle'), title, icon: dockIcon, storageKey: CLOSED_KEY,
+                collapse: collapsed => { panel.querySelector('#pqiContent').style.display = collapsed ? 'none' : 'block'; },
+                onOpen: () => render(true),
+            });
 
             /** Przyjaciele, klanowicze i sojusznicy z mapy. Kto z niej zszedł, wypada też z zaznaczonych. */
             function collectPlayers() {
@@ -583,7 +574,7 @@ export function createQuickParty({
                 newParty();
             });
 
-            setInterval(() => { if (!isCollapsed) render(); }, 500);
+            setInterval(() => { if (!closable.isClosed()) render(); }, 500);
 
             render(true);
             extension.setup?.(() => render(true), {

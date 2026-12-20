@@ -4,6 +4,7 @@ import { getHeroName, getMapName } from '../core/game.js';
 import { loadJSON, saveJSON, loadFlag, saveFlag } from '../core/storage.js';
 import { formatElapsed } from '../core/format.js';
 import { makeDraggable, makeResizable } from '../core/drag.js';
+import { makeClosable, DOCK_ICONS } from '../core/dock.js';
 import { captureNextKey } from '../core/keyboard.js';
 import { getDiscordToken, clearDiscordToken, redirectToDiscordLogin, openSyncSocket, sendJSON } from '../core/sync.js';
 
@@ -13,7 +14,7 @@ const PING_URL = 'https://margonem.vercel.app/ping.mp3';
 
 const POS_KEY = 'mapSyncLite_pos';
 const SIZE_KEY = 'msLite_size';
-const COLLAPSED_KEY = 'mapSyncLite_collapsed';
+const CLOSED_KEY = 'mapSyncLite_collapsed';
 const HIDDEN_KEY = 'msLite_hidden';
 const MUTED_KEY = 'msLite_muted';
 const ALERTS_KEY = 'msLite_customAlerts';
@@ -135,7 +136,6 @@ export default {
         const quickAlerts = loadQuickAlerts();
         let hiddenMonsters = loadJSON(HIDDEN_KEY, []);
         let isMuted = loadFlag(MUTED_KEY);
-        let isCollapsed = loadFlag(COLLAPSED_KEY);
         let discordToken = getDiscordToken();
         let socket = null;
         let cachedData = {};
@@ -154,7 +154,7 @@ export default {
         container.id = 'msLiteContainer';
         Object.assign(container.style, {
             top: savedPos.top, left: savedPos.left, right: savedPos.right,
-            width: savedSize.width, height: isCollapsed ? 'auto' : savedSize.height,
+            width: savedSize.width, height: savedSize.height,
         });
         container.innerHTML = `
             <div id="msLiteHeader">
@@ -162,7 +162,7 @@ export default {
                 <div id="msLiteControls">
                     <div id="msLiteRestore" title="Pokaż wszystkie ukryte sloty">👁</div>
                     <div id="msLiteMute" title="Wycisz pingi" style="cursor:pointer; font-size:12px; transition: transform 0.2s;"></div>
-                    <div id="msLiteToggle"></div>
+                    <div id="msLiteToggle">×</div>
                 </div>
             </div>
             <div id="msLiteContent"></div>
@@ -177,7 +177,6 @@ export default {
         const $ = sel => container.querySelector(sel);
         const content = $('#msLiteContent');
         const resizeHandle = $('#msLiteResizeHandle');
-        const toggleBtn = $('#msLiteToggle');
         const muteBtn = $('#msLiteMute');
         const restoreBtn = $('#msLiteRestore');
 
@@ -277,7 +276,7 @@ export default {
         }
 
         function showLoginButton() {
-            if (document.getElementById('msLiteLogin') || isCollapsed) return;
+            if (document.getElementById('msLiteLogin')) return;
             const btn = document.createElement('div');
             btn.id = 'msLiteLogin';
             btn.style.cssText = 'grid-column: 1 / -1;font-size: 11px;background: rgb(88, 101, 242);padding: 6px;border-radius: 4px;cursor: pointer;text-align: center;color: white;font-weight: 600;position: absolute;top: 0;bottom: 0;height: 18px;left: 0;right: 0;margin: auto 10px;z-index: 10;';
@@ -463,19 +462,15 @@ export default {
 
         // --- okno ---
 
-        function applyCollapsed() {
-            content.style.display = isCollapsed ? 'none' : 'grid';
-            resizeHandle.style.display = isCollapsed ? 'none' : 'block';
-            toggleBtn.innerText = isCollapsed ? '+' : '−';
-        }
-
-        toggleBtn.onclick = e => {
-            e.stopPropagation();
-            isCollapsed = !isCollapsed;
-            saveFlag(COLLAPSED_KEY, isCollapsed);
-            applyCollapsed();
-            container.style.height = isCollapsed ? 'auto' : loadJSON(SIZE_KEY, savedSize).height;
-        };
+        makeClosable(container, {
+            button: $('#msLiteToggle'), title: 'Tytan Helper', icon: DOCK_ICONS.skull, storageKey: CLOSED_KEY,
+            collapse: collapsed => {
+                content.style.display = collapsed ? 'none' : 'grid';
+                resizeHandle.style.display = collapsed ? 'none' : 'block';
+                $('#msLiteToggle').innerText = collapsed ? '+' : '−';
+                container.style.height = collapsed ? 'auto' : loadJSON(SIZE_KEY, savedSize).height;
+            },
+        });
 
         restoreBtn.onclick = e => { e.stopPropagation(); showAllMonsters(); };
 
@@ -507,7 +502,6 @@ export default {
             onEnd: size => saveJSON(SIZE_KEY, size),
         });
 
-        applyCollapsed();
         renderMute();
         render();
         setInterval(updateUI, 1000);

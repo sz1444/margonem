@@ -1,8 +1,9 @@
 import { gmRequest } from '../core/env.js';
 import { injectStyle } from '../core/dom.js';
-import { loadJSON, saveJSON, loadFlag, saveFlag } from '../core/storage.js';
+import { loadJSON, saveJSON } from '../core/storage.js';
 import { formatClock } from '../core/format.js';
 import { makeDraggable } from '../core/drag.js';
+import { makeClosable, DOCK_ICONS } from '../core/dock.js';
 import { setupOpacityButton, showTooltip, hideTooltip, tooltipList } from '../core/ui.js';
 
 const WORLD = 'Nubes';
@@ -16,7 +17,7 @@ const CACHE_KEY = `mrg_clan_cache_${WORLD}`;
 const CACHE_TIME_KEY = `mrg_clan_time_${WORLD}`;
 const POS_KEY = 'mrg_online_pos';
 const OPACITY_KEY = 'mrg_online_opacity_lvl';
-const COLLAPSED_KEY = 'mrg_online_collapsed';
+const CLOSED_KEY = 'mrg_online_collapsed';
 
 // Nazwy ze spacją na końcu odróżniają kolumnę "friend" od "enemy" o tym samym przedziale.
 const CLANS = [
@@ -193,7 +194,6 @@ export default {
         injectStyle(CSS);
 
         const savedPos = loadJSON(POS_KEY, { top: '50px', left: '50px' });
-        let isCollapsed = loadFlag(COLLAPSED_KEY);
         let clanMembers = {};
 
         const panel = document.createElement('div');
@@ -215,28 +215,17 @@ export default {
         const playersEl = panel.querySelector('#mrg-players');
         const headerText = panel.querySelector('#mrgHeaderText');
         const footerInfo = panel.querySelector('#mrg-footer-info');
-        const toggleBtn = panel.querySelector('#mrgOnlineToggle');
-        const iconEl = toggleBtn.querySelector('.ie-icon');
 
         setupOpacityButton(panel, panel.querySelector('#mrgOpacityBtn'), OPACITY_KEY, 0);
         makeDraggable(panel, { handle: panel.querySelector('#mrgOnlineHeader'), storageKey: POS_KEY, threshold: 0 });
 
-        iconEl.style.display = 'inline-block';
-        iconEl.style.transition = 'transform 0.3s ease';
-
-        function applyCollapseState() {
-            panel.style.height = isCollapsed ? '28px' : PANEL_HEIGHT;
-            panel.style.overflow = isCollapsed ? 'hidden' : '';
-            iconEl.style.transform = isCollapsed ? 'rotate(45deg)' : 'rotate(0deg)';
-        }
-        applyCollapseState();
-
-        toggleBtn.onclick = e => {
-            e.stopPropagation();
-            isCollapsed = !isCollapsed;
-            saveFlag(COLLAPSED_KEY, isCollapsed);
-            applyCollapseState();
-        };
+        makeClosable(panel, {
+            button: panel.querySelector('#mrgOnlineToggle'), title: 'Online', icon: DOCK_ICONS.globe, storageKey: CLOSED_KEY,
+            collapse: collapsed => {
+                panel.style.height = collapsed ? '28px' : PANEL_HEIGHT;
+                panel.style.overflow = collapsed ? 'hidden' : '';
+            },
+        });
 
         function render(players) {
             const groups = groupPlayers(players, clanMembers);

@@ -1,10 +1,11 @@
 import { win } from '../core/env.js';
 import { injectStyle, isTypingTarget } from '../core/dom.js';
 import { getHeroName, getMapName, getMapPlayers, getClanId, isClassicInterface } from '../core/game.js';
-import { loadJSON, saveJSON, loadFlag } from '../core/storage.js';
+import { loadJSON, saveJSON } from '../core/storage.js';
 import { getBossTimers } from '../core/lootlog.js';
 import { formatHMS, formatElapsed } from '../core/format.js';
 import { makeDraggable, makeResizable } from '../core/drag.js';
+import { makeClosable, DOCK_ICONS } from '../core/dock.js';
 import { setupOpacityButton, showTooltip, hideTooltip, tooltipList } from '../core/ui.js';
 import { getDiscordToken, clearDiscordToken, redirectToDiscordLogin, openSyncSocket, sendJSON } from '../core/sync.js';
 
@@ -15,7 +16,7 @@ const MIN_HEIGHT = '28px';
 
 const POS_KEY = 'mapSyncPos';
 const SIZE_KEY = 'mapSyncSize';
-const MINIMIZED_KEY = 'mapSyncIsMin';
+const CLOSED_KEY = 'mapSyncIsMin';
 const OPACITY_KEY = 'mapSyncOpacityLvl';
 const TAB_KEY = 'mapSync_currentTab';
 const HIDDEN_KEY = 'mapSync_hiddenBosses';
@@ -77,7 +78,6 @@ const CSS = `
     .nav-btn { background: transparent; border: 0; color: #8b8b8b; transition: all 0.2s ease; }
     .nav-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
     .nav-btn.active { color: gold !important; }
-    #minBtn { transition: transform 0.3s ease; }
 `;
 
 // Stary (klasyczny) interfejs, SI: okno było niewidoczne / pod elementami gry. Te style działają tylko z klasą mapsync-si,
@@ -122,7 +122,7 @@ const SI_CSS = `
     .tp-tip.mapsync-si-tip .tw-list-item { padding: 1px 3px; background: rgba(255, 255, 255, .05); border-radius: 3px; }
 `;
 
-const containerHtml = isMinimized => `
+const CONTAINER_HTML = `
     <div class="header-label-positioner" id="dragHandle" style="cursor: move;">
         <div class="draggable-window-element ui-draggable-handle"></div>
         <div class="header-label">
@@ -150,7 +150,7 @@ const containerHtml = isMinimized => `
         </div>
     </div>
     <div class="close-button-corner-decor">
-        <button type="button" class="close-button" id="minBtn" style="transform: ${isMinimized ? 'rotate(45deg)' : 'rotate(0deg)'};"><div class="ie-icon ie-icon-close"></div></button>
+        <button type="button" class="close-button" id="minBtn"><div class="ie-icon ie-icon-close"></div></button>
     </div>
     <div class="border-image"></div>
     <div class="transparent-window-buttons-menu">
@@ -214,14 +214,13 @@ export default {
 
         const savedPos = loadJSON(POS_KEY, { top: '282px', left: '355px' });
         const savedSize = loadJSON(SIZE_KEY, { width: '280px', height: DEFAULT_HEIGHT });
-        const isSavedMinimized = loadFlag(MINIMIZED_KEY);
 
         const container = document.createElement('div');
         container.id = 'mapSyncContainer';
         container.className = 'c-window border-window ui-draggable transparent';
-        container.dataset.prevHeight = savedSize.height && savedSize.height !== MIN_HEIGHT ? savedSize.height : DEFAULT_HEIGHT;
-        container.style.cssText = `position: absolute; z-index: 19; display: block; left: ${savedPos.left}; top: ${savedPos.top}; width: ${savedSize.width}; height: ${isSavedMinimized ? MIN_HEIGHT : container.dataset.prevHeight};`;
-        container.innerHTML = containerHtml(isSavedMinimized);
+        const height = savedSize.height && savedSize.height !== MIN_HEIGHT ? savedSize.height : DEFAULT_HEIGHT;
+        container.style.cssText = `position: absolute; z-index: 19; display: block; left: ${savedPos.left}; top: ${savedPos.top}; width: ${savedSize.width}; height: ${height};`;
+        container.innerHTML = CONTAINER_HTML;
         // Interfejs zmienia się tylko z przeładowaniem strony, więc sprawdzamy raz. 
         if (isClassicInterface()) {
             injectStyle(SI_CSS);
@@ -250,22 +249,18 @@ export default {
         });
         setupOpacityButton(container, $('#opacityBtn'), OPACITY_KEY, 4);
 
-        $('#minBtn').onclick = function () {
-            if (!isMinimized() && container.offsetHeight > 30) {
-                container.dataset.prevHeight = container.style.height;
-                container.style.height = MIN_HEIGHT;
-                this.style.transform = 'rotate(45deg)';
-                localStorage.setItem(MINIMIZED_KEY, 'true');
-            } else {
-                const restored = container.dataset.prevHeight && container.dataset.prevHeight !== MIN_HEIGHT
-                    ? container.dataset.prevHeight
-                    : DEFAULT_HEIGHT;
-                container.style.height = restored;
-                this.style.transform = 'rotate(0deg)';
-                localStorage.setItem(MINIMIZED_KEY, 'false');
-                saveJSON(SIZE_KEY, { width: container.style.width, height: restored });
-            }
-        };
+        makeClosable(container, {
+            button: $('#minBtn'), title: 'Event Heros Helper', icon: DOCK_ICONS.calendar, storageKey: CLOSED_KEY,
+            collapse: collapsed => {
+                if (collapsed) {
+                    if (!isMinimized()) container.dataset.prevHeight = container.style.height;
+                    container.style.height = MIN_HEIGHT;
+                } else if (isMinimized()) {
+                    container.style.height = container.dataset.prevHeight || DEFAULT_HEIGHT;
+                    saveJSON(SIZE_KEY, { width: container.style.width, height: container.style.height });
+                }
+            },
+        });
 
         // 👁: tryb wyboru herosów do ukrycia (działa też dotykiem, bez prawego przycisku).
         hideBtn.onclick = () => {
