@@ -16,7 +16,7 @@ const svg = (body, size = 18) => `<svg width="${size}" height="${size}" viewBox=
 // Ikonki dwutonowe: główny kształt (FILL) ma lekkie wypełnienie w kolorze obrysu.
 const FILL = 'fill="currentColor" fill-opacity=".22"';
 export const DOCK_ICONS = {
-    crown: svg(`<path ${FILL} d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29l4.27-3.66a.5.5 0 0 1 .8.52l-2.83 10.25a1 1 0 0 1-.96.73H5.81a1 1 0 0 1-.96-.73L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.66a1 1 0 0 0 1.52-.29z"/><path d="M5 21h14"/>`),
+    calendar: svg(`<rect ${FILL} x="3" y="4" width="18" height="18" rx="2.5"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h.01" stroke-width="2.2"/>`),
     skull: svg(`<path ${FILL} d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><path d="M12 16.5v.5"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/>`),
     timer: svg(`<circle ${FILL} cx="12" cy="14" r="8"/><path d="M10 2h4M12 14l3-3"/>`),
     globe: svg(`<circle ${FILL} cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>`),
