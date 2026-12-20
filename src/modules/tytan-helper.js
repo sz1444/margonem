@@ -464,12 +464,6 @@ export default {
 
         makeClosable(container, {
             button: $('#msLiteToggle'), title: 'Tytan Helper', icon: DOCK_ICONS.skull, storageKey: CLOSED_KEY,
-            collapse: collapsed => {
-                content.style.display = collapsed ? 'none' : 'grid';
-                resizeHandle.style.display = collapsed ? 'none' : 'block';
-                $('#msLiteToggle').innerText = collapsed ? '+' : '−';
-                container.style.height = collapsed ? 'auto' : loadJSON(SIZE_KEY, savedSize).height;
-            },
         });
 
         restoreBtn.onclick = e => { e.stopPropagation(); showAllMonsters(); };

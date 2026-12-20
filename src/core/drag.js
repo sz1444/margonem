@@ -63,12 +63,10 @@ export function makeDraggable(target, {
 
 /**
  * Zmiana rozmiaru elementu za uchwyt (np. prawy dolny róg).
- * lockHeight: () => true, gdy wysokość ma zostać (np. zwinięte okno).
  */
 export function makeResizable(target, handle, {
     minWidth = 0,
     minHeight = 0,
-    lockHeight,
     onEnd,
 } = {}) {
     handle.style.touchAction = 'none';
@@ -85,7 +83,7 @@ export function makeResizable(target, handle, {
 
         const onMove = ev => {
             target.style.width = Math.max(minWidth, startW + ev.clientX - startX) + 'px';
-            if (!lockHeight?.()) target.style.height = Math.max(minHeight, startH + ev.clientY - startY) + 'px';
+            target.style.height = Math.max(minHeight, startH + ev.clientY - startY) + 'px';
         };
 
         const onUp = () => {

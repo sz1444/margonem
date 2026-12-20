@@ -12,7 +12,7 @@ import { getDiscordToken, clearDiscordToken, redirectToDiscordLogin, openSyncSoc
 const BACKEND_URL = 'https://margoneapi-production.up.railway.app';
 const DATA_URL = 'https://margonem.vercel.app/data.json';
 const DEFAULT_HEIGHT = '380px';
-const MIN_HEIGHT = '28px';
+const MIN_HEIGHT = '28px';   // mogła się zapisać, gdy okno dało się jeszcze zwijać
 
 const POS_KEY = 'mapSyncPos';
 const SIZE_KEY = 'mapSyncSize';
@@ -236,30 +236,18 @@ export default {
         const listContainer = $('#mapSyncListContainer');
         const zingaCheck = $('#zingaCheck');
 
-        const isMinimized = () => container.style.height === MIN_HEIGHT;
-
         // --- okno ---
 
         makeDraggable(container, { handle: $('#dragHandle'), storageKey: POS_KEY, threshold: 0 });
         makeResizable(container, $('#resizeHandle'), {
             minWidth: 200,
             minHeight: 150,
-            lockHeight: isMinimized,
             onEnd: size => saveJSON(SIZE_KEY, size),
         });
         setupOpacityButton(container, $('#opacityBtn'), OPACITY_KEY, 4);
 
         makeClosable(container, {
             button: $('#minBtn'), title: 'Event Heros Helper', icon: DOCK_ICONS.calendar, storageKey: CLOSED_KEY,
-            collapse: collapsed => {
-                if (collapsed) {
-                    if (!isMinimized()) container.dataset.prevHeight = container.style.height;
-                    container.style.height = MIN_HEIGHT;
-                } else if (isMinimized()) {
-                    container.style.height = container.dataset.prevHeight || DEFAULT_HEIGHT;
-                    saveJSON(SIZE_KEY, { width: container.style.width, height: container.style.height });
-                }
-            },
         });
 
         // 👁: tryb wyboru herosów do ukrycia (działa też dotykiem, bez prawego przycisku).

@@ -320,7 +320,6 @@ export function createQuickParty({
 
             const closable = makeClosable(panel, {
                 button: panel.querySelector('#pqiToggle'), title, icon: dockIcon, storageKey: CLOSED_KEY,
-                collapse: collapsed => { panel.querySelector('#pqiContent').style.display = collapsed ? 'none' : 'block'; },
                 onOpen: () => render(true),
             });
 

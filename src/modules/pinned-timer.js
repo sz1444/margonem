@@ -10,7 +10,6 @@ const POS_KEY = 'll_pinned_widget_pos';
 const SIZE_KEY = 'll_pinned_widget_size';
 const OPACITY_KEY = 'll_pinned_widget_opacity';
 const CLOSED_KEY = 'll_widget_collapsed';
-const COLLAPSED_HEIGHT = '28px';
 
 const CSS = `
     #llPinnedTimersPanel .scroll-pane {
@@ -132,7 +131,7 @@ export default {
 
         new ResizeObserver(() => {
             const { height, width } = panel.style;
-            if (height && height !== COLLAPSED_HEIGHT) saveJSON(SIZE_KEY, { height, width });
+            if (height) saveJSON(SIZE_KEY, { height, width });
         }).observe(panel);
 
         setupOpacityButton(panel, panel.querySelector('#llWidgetOpacityBtn'), OPACITY_KEY, 3);
@@ -140,12 +139,6 @@ export default {
 
         makeClosable(panel, {
             button: panel.querySelector('#llWidgetToggle'), title: 'Przypięte Timery', icon: DOCK_ICONS.timer, storageKey: CLOSED_KEY,
-            collapse: collapsed => {
-                if (collapsed) panel.dataset.prevHeight = panel.style.height || savedSize.height;
-                panel.style.setProperty('height', collapsed ? COLLAPSED_HEIGHT : panel.dataset.prevHeight || savedSize.height, 'important');
-                panel.style.setProperty('resize', collapsed ? 'none' : 'both', 'important');
-                panel.querySelector('#llWidgetContent').style.setProperty('display', collapsed ? 'none' : 'flex', 'important');
-            },
         });
 
         function updateCountdown() {

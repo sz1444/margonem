@@ -221,10 +221,6 @@ export default {
 
         makeClosable(panel, {
             button: panel.querySelector('#mrgOnlineToggle'), title: 'Online', icon: DOCK_ICONS.globe, storageKey: CLOSED_KEY,
-            collapse: collapsed => {
-                panel.style.height = collapsed ? '28px' : PANEL_HEIGHT;
-                panel.style.overflow = collapsed ? 'hidden' : '';
-            },
         });
 
         function render(players) {

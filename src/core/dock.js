@@ -3,9 +3,6 @@
 import { injectStyle } from './dom.js';
 import { loadFlag, saveFlag } from './storage.js';
 
-// Na razie tylko w wersjach dev (/hub.js?mode=dev, /hidden.js?dev=true); w zwykłych przycisk zwija okno jak dotąd.
-const DOCK_ENABLED = __HUB_DEV__ || __HIDDEN_DEV__;
-
 const DOCK_ID = 'groliDock';
 const EDGE_GAP = 6;   // odstęp od krawędzi okna gry
 const FOLDED_KEY = 'groliDock_folded';
@@ -99,11 +96,9 @@ function pinToGameCorner(dock) {
 
 /**
  * Przycisk `button` zamyka `panel`, ikonka w pasku go otwiera i zamyka. Stan zapamiętywany pod storageKey.
- * onOpen: po przywróceniu okna. collapse(zwinięte): zwijanie okna w wersji bez paska. Zwraca { isClosed }.
+ * onOpen: po przywróceniu okna. Zwraca { isClosed }.
  */
-export function makeClosable(panel, { button, title, icon, storageKey, onOpen, collapse }) {
-    if (!DOCK_ENABLED) return makeCollapsible({ button, storageKey, collapse });
-
+export function makeClosable(panel, { button, title, icon, storageKey, onOpen }) {
     const dock = getDock();
     const display = panel.style.getPropertyValue('display');
     const priority = panel.style.getPropertyPriority('display');
@@ -140,26 +135,4 @@ export function makeClosable(panel, { button, title, icon, storageKey, onOpen, c
     apply();
 
     return { isClosed: () => closed };
-}
-
-/** Wersja bez paska: okno zostaje na ekranie, zwinięte do nagłówka. */
-function makeCollapsible({ button, storageKey, collapse }) {
-    let collapsed = loadFlag(storageKey);
-    const icon = button.querySelector('.ie-icon');
-    if (icon) icon.style.transition = 'transform 0.3s ease';
-
-    function apply() {
-        collapse?.(collapsed);
-        if (icon) icon.style.transform = collapsed ? 'rotate(45deg)' : 'rotate(0deg)';
-    }
-
-    button.addEventListener('click', e => {
-        e.stopPropagation();
-        collapsed = !collapsed;
-        saveFlag(storageKey, collapsed);
-        apply();
-    });
-    apply();
-
-    return { isClosed: () => collapsed };
 }
