@@ -1,4 +1,4 @@
-// Zamykanie okien dodatków: zamknięte okno znika całkiem, a jego ikonka trafia do małego paska, który je przywraca.
+// Pasek ikonek dodatków: klik w ikonkę otwiera / zamyka okno (zamknięte znika całkiem), otwarte świecą na zielono.
 // Hub i ukryte dodatki to osobne bundle — pasek jest jeden na stronę, więc jego stan trzymamy w DOM.
 import { injectStyle } from './dom.js';
 import { loadJSON, loadFlag, saveFlag } from './storage.js';
@@ -28,13 +28,22 @@ const CSS = `
         position: fixed; z-index: 10000; display: flex; flex-direction: column; gap: 2px; padding: 2px;
         background: rgba(10, 10, 14, 0.9); border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; user-select: none;
     }
-    #${DOCK_ID}[hidden], #${DOCK_ID} [hidden], #${DOCK_ID}.folded .groli-dock-list { display: none !important; }
     #${DOCK_ID} .groli-dock-list { display: flex; flex-direction: column; gap: 2px; }
+    #${DOCK_ID}.folded .groli-dock-list { display: none; }
     #${DOCK_ID} .groli-dock-btn {
-        width: 28px; height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
-        border: 1px solid transparent; border-radius: 6px; color: #ddd; cursor: pointer;
+        position: relative; width: 28px; height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+        border: 1px solid transparent; border-radius: 6px; color: #8b8b8b; cursor: pointer;
     }
-    #${DOCK_ID} .groli-dock-btn:hover { color: #5fe06a; }
+    #${DOCK_ID} .groli-dock-btn:hover { color: #fff; }
+    #${DOCK_ID} .groli-dock-btn.active { color: #5fe06a; }
+    #${DOCK_ID} .groli-dock-btn.active:hover { color: #8df596; }
+    /* Dymek z nazwą: po prawej, a gdy pasek stoi w prawej połowie ekranu — po lewej. */
+    #${DOCK_ID} .groli-dock-btn:hover::after {
+        content: attr(data-tip); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+        padding: 3px 7px; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; background: rgba(10, 10, 14, 0.95);
+        color: #eee; font: 11px Verdana, sans-serif; white-space: nowrap; pointer-events: none;
+    }
+    #${DOCK_ID}.tip-left .groli-dock-btn:hover::after { left: auto; right: calc(100% + 8px); }
     #${DOCK_ID} .groli-dock-fold { border-color: #3fae4a; color: #fff; }
     #${DOCK_ID}.folded .groli-dock-fold svg { transform: rotate(180deg); }
 `;
@@ -47,12 +56,11 @@ function getDock() {
     const pos = loadJSON(POS_KEY, { top: '40%', left: '8px' });
     const dock = document.createElement('div');
     dock.id = DOCK_ID;
-    dock.hidden = true;
     dock.style.top = pos.top;
     dock.style.left = pos.left;
     dock.classList.toggle('folded', loadFlag(FOLDED_KEY));
     dock.innerHTML = `
-        <div class="groli-dock-btn groli-dock-fold" title="Zamknięte dodatki (przeciągnij, żeby przesunąć)">${svg('<path d="M5 15l7-7 7 7"/>')}</div>
+        <div class="groli-dock-btn groli-dock-fold" data-tip="Dodatki">${svg('<path d="M5 15l7-7 7 7"/>')}</div>
         <div class="groli-dock-list"></div>
     `;
     document.body.appendChild(dock);
@@ -62,22 +70,23 @@ function getDock() {
         storageKey: POS_KEY,
         onClick: () => {
             saveFlag(FOLDED_KEY, dock.classList.toggle('folded'));
-            refreshDock(dock);
+            keepOnScreen(dock);
         },
+    });
+    dock.addEventListener('pointerenter', () => {
+        dock.classList.toggle('tip-left', dock.offsetLeft > window.innerWidth / 2);
     });
     return dock;
 }
 
-/** Pasek widać tylko, gdy coś jest zamknięte; rosnąc, nie wychodzi poza dół ekranu. */
-function refreshDock(dock) {
-    dock.hidden = !dock.querySelector('.groli-dock-list > :not([hidden])');
-    if (dock.hidden) return;
+/** Rosnąc, pasek nie wychodzi poza dół ekranu. */
+function keepOnScreen(dock) {
     const maxTop = Math.max(0, window.innerHeight - dock.offsetHeight);
     if (dock.offsetTop > maxTop) dock.style.top = maxTop + 'px';
 }
 
 /**
- * Przycisk `button` zamyka `panel`, ikonka w pasku go przywraca. Stan zapamiętywany pod storageKey.
+ * Przycisk `button` zamyka `panel`, ikonka w pasku go otwiera i zamyka. Stan zapamiętywany pod storageKey.
  * onOpen: po przywróceniu okna. collapse(zwinięte): zwijanie okna w wersji bez paska. Zwraca { isClosed }.
  */
 export function makeClosable(panel, { button, title, icon, storageKey, onOpen, collapse }) {
@@ -90,15 +99,15 @@ export function makeClosable(panel, { button, title, icon, storageKey, onOpen, c
 
     const item = document.createElement('div');
     item.className = 'groli-dock-btn';
-    item.title = title;
+    item.dataset.tip = title;
     item.innerHTML = icon;
     dock.querySelector('.groli-dock-list').appendChild(item);
+    keepOnScreen(dock);
 
     function apply() {
         if (closed) panel.style.setProperty('display', 'none', 'important');
         else panel.style.setProperty('display', display, priority);
-        item.hidden = !closed;
-        refreshDock(dock);
+        item.classList.toggle('active', !closed);
     }
 
     function setClosed(value) {
@@ -115,7 +124,7 @@ export function makeClosable(panel, { button, title, icon, storageKey, onOpen, c
     });
     item.addEventListener('click', e => {
         e.stopPropagation();
-        setClosed(false);
+        setClosed(!closed);
     });
     apply();
 
