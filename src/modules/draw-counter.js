@@ -55,15 +55,15 @@ export function createTurnCounter() {
     };
 }
 
+// Sam tekst u góry okna walki, wyśrodkowany: bez tła i ramki, czytelny dzięki cieniowi.
 const CSS = `
     #${WIDGET_ID} {
-        position: absolute; bottom: 8px; left: 8px; z-index: 9999; height: 36px; padding: 0 12px; box-sizing: border-box;
-        display: flex; align-items: center; gap: 6px; border: 1px solid #111; border-radius: 6px; user-select: none; pointer-events: none;
-        background: linear-gradient(180deg, #3a3a3a 0%, #222 100%); box-shadow: 0 2px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07);
-        color: #ccc; font-size: 10px; font-weight: 300; letter-spacing: 0.4px; white-space: nowrap;
+        position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 9999;
+        pointer-events: none; user-select: none; white-space: nowrap;
+        color: rgba(255,255,255,0.75); font-size: 11px; line-height: 14px; text-shadow: 0 0 3px #000, 0 1px 2px #000;
     }
-    #${WIDGET_ID} b { color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    #${WIDGET_ID}.warn { background: linear-gradient(180deg, #7a1a1a 0%, #4a0e0e 100%); border-color: #8b0000; color: #fff; }
+    #${WIDGET_ID} b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #${WIDGET_ID}.warn, #${WIDGET_ID}.warn b { color: #ff5c5c; }
 `;
 
 export default {
