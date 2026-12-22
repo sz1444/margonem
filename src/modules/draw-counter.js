@@ -177,7 +177,6 @@ export default {
     id: 'draw-counter',
     name: 'Turn Limit',
     description: `W oknie walki pokazuje, ile tur zostało do remisu (walka kończy się bez zwycięzcy po ${TURNS_PER_WARRIOR} turach na każdego walczącego).`,
-    dev: true,
 
     run() {
         injectStyle(CSS);
