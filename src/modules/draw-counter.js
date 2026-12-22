@@ -1,8 +1,10 @@
 import { win } from '../core/env.js';
 import { injectStyle } from '../core/dom.js';
 
-// Po tylu turach walka kończy się remisem („Walka nie wyłoniła zwycięzcy”) — policzone na walce 1v1 o Punkty Honoru.
-export const DRAW_LIMIT = 150;
+// Remis („Walka nie wyłoniła zwycięzcy”) przychodzi po 75 turach na każdego uczestnika walki:
+// 1v1 → 150 tur, 1 na 2 → 225 tur (policzone na dwóch takich walkach).
+export const TURNS_PER_WARRIOR = 75;
+export const drawLimit = warriors => TURNS_PER_WARRIOR * Math.max(2, warriors);
 const WARN_AT = 10;   // od tylu tur do remisu licznik robi się czerwony
 const WIDGET_ID = 'drawCounter';
 
@@ -67,13 +69,14 @@ const CSS = `
 export default {
     id: 'draw-counter',
     name: 'Licznik remisu',
-    description: `W oknie walki pokazuje, ile tur zostało do remisu (walka kończy się bez zwycięzcy po ${DRAW_LIMIT} turach).`,
+    description: `W oknie walki pokazuje, ile tur zostało do remisu (walka kończy się bez zwycięzcy po ${TURNS_PER_WARRIOR} turach na każdego walczącego).`,
     dev: true,
 
     run() {
         injectStyle(CSS);
         const counter = createTurnCounter();
         let active = false;
+        const warriors = new Set();   // id wszystkich uczestników tej walki
         let widget = null;
 
         function render() {
@@ -89,9 +92,10 @@ export default {
                 widget.id = WIDGET_ID;
                 battleWindow.appendChild(widget);
             }
-            const left = Math.max(0, DRAW_LIMIT - counter.turns);
+            const limit = drawLimit(warriors.size);
+            const left = Math.max(0, limit - counter.turns);
             widget.innerHTML = `Remis za <b>${left}</b> ${left === 1 ? 'turę' : left % 10 >= 2 && left % 10 <= 4 && (left % 100 < 12 || left % 100 > 14) ? 'tury' : 'tur'}`;
-            widget.title = `Tura ${counter.turns} z ${DRAW_LIMIT}`;
+            widget.title = `Tura ${counter.turns} z ${limit} (${warriors.size} walczących × ${TURNS_PER_WARRIOR})`;
             widget.classList.toggle('warn', left <= WARN_AT);
         }
 
@@ -99,7 +103,9 @@ export default {
             const f = data?.f;
             if (!f) return;
             // Start walki (także po odświeżeniu strony w trakcie): gra przysyła wtedy log od początku.
-            if (f.init) { counter.reset(); active = true; }
+            if (f.init) { counter.reset(); warriors.clear(); active = true; }
+            // Lista walczących: pełna na starcie, później tylko zmiany (np. ktoś dołącza).
+            if (active && f.w && typeof f.w === 'object') Object.keys(f.w).forEach(id => warriors.add(id));
             if (Array.isArray(f.m) && active) f.m.forEach(counter.add);
             if (f.close === 1 || f.endBattle) active = false;
             if (f.init || f.m || f.close || f.endBattle) render();
