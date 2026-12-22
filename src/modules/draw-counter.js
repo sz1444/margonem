@@ -1,70 +1,177 @@
 import { win } from '../core/env.js';
 import { injectStyle } from '../core/dom.js';
 
-// Remis („Walka nie wyłoniła zwycięzcy”) przychodzi po 75 turach na każdego uczestnika walki:
-// 1v1 → 150 tur, 1 na 2 → 225 tur (policzone na dwóch takich walkach).
 export const TURNS_PER_WARRIOR = 75;
-export const drawLimit = warriors => TURNS_PER_WARRIOR * Math.max(2, warriors);
-const WARN_AT = 10;   // od tylu tur do remisu licznik robi się czerwony
-const WIDGET_ID = 'drawCounter';
+const MIN_WARRIORS = 2;
+const WARNING_TURNS_LEFT = 10;
+const LABEL_ID = 'drawCounter';
+const HOOK_RETRY_MS = 500;
+const HOOK_MAX_RETRIES = 40;
 
-// Wpisy, które nie są ruchem postaci: leczenie i obrażenia od ran / efektów na początku tury.
-const PASSIVE = new Set(['heal', 'wound', 'injure', 'critwound', 'poison', 'fire', 'light', 'frost', 'hp_per-allies']);
+const EFFECTS_WITHOUT_MOVE = new Set(['heal', 'wound', 'injure', 'critwound', 'poison', 'fire', 'light', 'frost', 'hp_per-allies']);
 
-/** „16765=95.32;18517=100.00;tspell=Szybki atak;+dmg=10” → { attacker, defender, actions: Map }. */
-function parseLine(line) {
-    const [a = '', d = '', ...rest] = String(line).split(';');
-    const actions = new Map();
-    for (const part of rest) {
-        const i = part.indexOf('=');
-        actions.set(i < 0 ? part : part.slice(0, i), i < 0 ? '' : part.slice(i + 1));
+const CSS = `
+    #${LABEL_ID} {
+        position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 9999;
+        pointer-events: none; user-select: none; white-space: nowrap;
+        padding: 3px 10px; border-radius: 5px; background: rgba(0,0,0,0.72); box-shadow: 0 1px 4px rgba(0,0,0,0.6);
+        color: #e6e6e6; font: 600 13px/16px Verdana, Arial, sans-serif;
     }
-    return { attacker: a.split('=')[0], defender: d.split('=')[0], actions };
+    #${LABEL_ID} b { color: #fff; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #${LABEL_ID}.warn { background: rgba(150,20,20,0.85); color: #fff; }
+`;
+
+export const drawLimit = warriorCount => TURNS_PER_WARRIOR * Math.max(MIN_WARRIORS, warriorCount);
+
+function parseLogEntry(entry) {
+    const [attackerPart = '', defenderPart = '', ...actionParts] = String(entry).split(';');
+    const actions = new Map(actionParts.map(part => {
+        const [name, ...value] = part.split('=');
+        return [name, value.join('=')];
+    }));
+    return { attacker: attackerPart.split('=')[0], defender: defenderPart.split('=')[0], actions };
 }
 
-/**
- * Licznik tur z wpisów logu walki (f.m). Tura = umiejętność (z jej ciosem), zwykły atak albo „utrata tury”.
- * Cios zaraz po umiejętności tej samej postaci, rzuconej w przeciwnika, należy do tej samej tury.
- */
+const isLostTurn = actions => /utrata tury/i.test(actions.get('txt') ?? '');
+const isEffectOnly = actions => [...actions.keys()].every(name => EFFECTS_WITHOUT_MOVE.has(name));
+const isSkill = actions => actions.has('tspell');
+const isHit = actions => actions.has('+dmg');
+
+function skillHitsAfterwards({ attacker, defender, actions }) {
+    const targetsEnemy = defender && defender !== '0' && defender !== attacker;
+    return targetsEnemy && !actions.has('shout');
+}
+
 export function createTurnCounter() {
     let turns = 0;
-    let pendingHit = null;   // id postaci, której umiejętność czeka jeszcze na swój cios
+    let attackerAwaitingSkillHit = null;
 
-    function add(line) {
-        const { attacker, defender, actions } = parseLine(line);
-        const keys = [...actions.keys()];
+    function countEntry(entry) {
+        const parsed = parseLogEntry(entry);
+        const { attacker, actions } = parsed;
+
         if (actions.has('txt')) {
-            if (/utrata tury/i.test(actions.get('txt'))) { turns++; pendingHit = null; }
+            if (isLostTurn(actions)) {
+                turns++;
+                attackerAwaitingSkillHit = null;
+            }
             return;
         }
-        if (!keys.length || keys.every(k => PASSIVE.has(k))) return;
-        if (actions.has('tspell')) {
+        if (actions.size === 0 || isEffectOnly(actions)) return;
+
+        if (isSkill(actions)) {
             turns++;
-            // Na siebie (aury, osłony) i okrzyki nie mają osobnego ciosu.
-            pendingHit = defender && defender !== '0' && defender !== attacker && !actions.has('shout') ? attacker : null;
-        } else if (actions.has('+dmg')) {
-            if (pendingHit === attacker) pendingHit = null;
+            attackerAwaitingSkillHit = skillHitsAfterwards(parsed) ? attacker : null;
+        } else if (isHit(actions)) {
+            if (attackerAwaitingSkillHit === attacker) attackerAwaitingSkillHit = null;
             else turns++;
         }
     }
 
     return {
-        add,
-        reset() { turns = 0; pendingHit = null; },
+        add: countEntry,
+        reset() {
+            turns = 0;
+            attackerAwaitingSkillHit = null;
+        },
         get turns() { return turns; },
     };
 }
 
-// Sam tekst u góry okna walki, wyśrodkowany: bez tła i ramki, czytelny dzięki cieniowi.
-const CSS = `
-    #${WIDGET_ID} {
-        position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 9999;
-        pointer-events: none; user-select: none; white-space: nowrap;
-        color: rgba(255,255,255,0.75); font-size: 11px; line-height: 14px; text-shadow: 0 0 3px #000, 0 1px 2px #000;
+function turnsWord(count) {
+    if (count === 1) return 'turę';
+    const lastDigit = count % 10;
+    const lastTwoDigits = count % 100;
+    const isFewForm = lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14);
+    return isFewForm ? 'tury' : 'tur';
+}
+
+function createDrawLabel() {
+    let label = null;
+
+    function remove() {
+        label?.remove();
+        label = null;
     }
-    #${WIDGET_ID} b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
-    #${WIDGET_ID}.warn, #${WIDGET_ID}.warn b { color: #ff5c5c; }
-`;
+
+    function attachTo(battleWindow) {
+        if (label?.parentElement === battleWindow) return;
+        remove();
+        label = document.createElement('div');
+        label.id = LABEL_ID;
+        battleWindow.appendChild(label);
+    }
+
+    function show({ turnsDone, warriorCount }) {
+        const battleWindow = document.querySelector('.battle-window');
+        if (!battleWindow) return remove();
+        attachTo(battleWindow);
+
+        const limit = drawLimit(warriorCount);
+        const turnsLeft = Math.max(0, limit - turnsDone);
+        label.innerHTML = `Remis za <b>${turnsLeft}</b> ${turnsWord(turnsLeft)}`;
+        label.title = `Tura ${turnsDone} z ${limit} (${warriorCount} walczących × ${TURNS_PER_WARRIOR})`;
+        label.classList.toggle('warn', turnsLeft <= WARNING_TURNS_LEFT);
+    }
+
+    return { show, remove };
+}
+
+function createBattleTracker(label) {
+    const counter = createTurnCounter();
+    const warriors = new Set();
+    let inBattle = false;
+
+    function startBattle() {
+        counter.reset();
+        warriors.clear();
+        inBattle = true;
+    }
+
+    function addWarriors(warriorsById) {
+        if (warriorsById && typeof warriorsById === 'object') Object.keys(warriorsById).forEach(id => warriors.add(id));
+    }
+
+    function refreshLabel() {
+        if (inBattle) label.show({ turnsDone: counter.turns, warriorCount: warriors.size });
+        else label.remove();
+    }
+
+    function handleBattlePacket(battle) {
+        if (battle.init) startBattle();
+        if (!inBattle) return;
+
+        addWarriors(battle.w);
+        if (Array.isArray(battle.m)) battle.m.forEach(counter.add);
+        if (battle.close === 1 || battle.endBattle) inBattle = false;
+        refreshLabel();
+    }
+
+    return { handleBattlePacket };
+}
+
+function listenToServerMessages(onMessage) {
+    const communication = win.Engine?.communication;
+    const original = communication?.onMessageWebSocket;
+    if (!original) return false;
+    if (original.__drawCounter) return true;
+
+    const withListener = function (event) {
+        const result = original.apply(this, arguments);
+        try { onMessage(JSON.parse(String(event?.data ?? event))); } catch {}
+        return result;
+    };
+    Object.assign(withListener, original, { __drawCounter: true });
+    communication.onMessageWebSocket = withListener;
+    return true;
+}
+
+function retryUntilReady(attempt) {
+    let tries = 0;
+    const timer = setInterval(() => {
+        if (attempt() || ++tries > HOOK_MAX_RETRIES) clearInterval(timer);
+    }, HOOK_RETRY_MS);
+}
 
 export default {
     id: 'draw-counter',
@@ -74,59 +181,9 @@ export default {
 
     run() {
         injectStyle(CSS);
-        const counter = createTurnCounter();
-        let active = false;
-        const warriors = new Set();   // id wszystkich uczestników tej walki
-        let widget = null;
-
-        function render() {
-            const battleWindow = document.querySelector('.battle-window');
-            if (!active || !battleWindow) {
-                widget?.remove();
-                widget = null;
-                return;
-            }
-            if (!widget || widget.parentElement !== battleWindow) {
-                widget?.remove();
-                widget = document.createElement('div');
-                widget.id = WIDGET_ID;
-                battleWindow.appendChild(widget);
-            }
-            const limit = drawLimit(warriors.size);
-            const left = Math.max(0, limit - counter.turns);
-            widget.innerHTML = `Remis za <b>${left}</b> ${left === 1 ? 'turę' : left % 10 >= 2 && left % 10 <= 4 && (left % 100 < 12 || left % 100 > 14) ? 'tury' : 'tur'}`;
-            widget.title = `Tura ${counter.turns} z ${limit} (${warriors.size} walczących × ${TURNS_PER_WARRIOR})`;
-            widget.classList.toggle('warn', left <= WARN_AT);
-        }
-
-        function onPacket(data) {
-            const f = data?.f;
-            if (!f) return;
-            // Start walki (także po odświeżeniu strony w trakcie): gra przysyła wtedy log od początku.
-            if (f.init) { counter.reset(); warriors.clear(); active = true; }
-            // Lista walczących: pełna na starcie, później tylko zmiany (np. ktoś dołącza).
-            if (active && f.w && typeof f.w === 'object') Object.keys(f.w).forEach(id => warriors.add(id));
-            if (Array.isArray(f.m) && active) f.m.forEach(counter.add);
-            if (f.close === 1 || f.endBattle) active = false;
-            if (f.init || f.m || f.close || f.endBattle) render();
-        }
-
-        const patch = () => {
-            const comm = win.Engine?.communication;
-            const orig = comm?.onMessageWebSocket;
-            if (!orig) return false;
-            if (orig.__drawCounter) return true;
-            const wrapped = function (ev) {
-                const result = orig.apply(this, arguments);
-                try { onPacket(JSON.parse(String(ev?.data ?? ev))); } catch {}
-                return result;
-            };
-            // Znaczniki innych dodatków (np. __uab) zostają, żeby nie owijały funkcji drugi raz.
-            Object.assign(wrapped, orig, { __drawCounter: true });
-            comm.onMessageWebSocket = wrapped;
-            return true;
-        };
-        let tries = 0;
-        const iv = setInterval(() => { if (patch() || ++tries > 40) clearInterval(iv); }, 500);
+        const tracker = createBattleTracker(createDrawLabel());
+        retryUntilReady(() => listenToServerMessages(message => {
+            if (message?.f) tracker.handleBattlePacket(message.f);
+        }));
     },
 };
