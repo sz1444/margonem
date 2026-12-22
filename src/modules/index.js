@@ -18,6 +18,7 @@ import classicPartyUi from './classic-party-ui.js';
 import partyQuickInvite from './party-quick-invite.js';
 import titanSpot from './titan-spot.js';
 import useAfterBattle from './use-after-battle.js';
+import drawCounter from './draw-counter.js';
 
 export default [
     quickSale,
@@ -38,4 +39,5 @@ export default [
     partyQuickInvite,
     titanSpot,
     useAfterBattle,
+    drawCounter,
 ];
