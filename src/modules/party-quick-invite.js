@@ -1,6 +1,6 @@
 import { injectStyle, isolateWheel } from '../core/dom.js';
 import { win } from '../core/env.js';
-import { loadJSON, saveJSON } from '../core/storage.js';
+import { loadJSON, saveJSON, loadFlag, saveFlag } from '../core/storage.js';
 import {
     getHeroId, getClanId, getWorldName, getMapPlayers, getPartyMembers, inviteToParty,
     isInParty, isPartyLeader, kickFromParty, leaveParty, givePartyLead,
@@ -243,6 +243,7 @@ const PARTY_ICONS_URL = 'https://margonem.vercel.app/assets/party-icons.png';
  * dodatkowa treść za poziomem i własna kolejność (przy remisie: rodzaj relacji, nick).
  * extension.includePlayer(p): true → gracz spoza klanu/sojuszu/przyjaciół też trafia na listę.
  * extension.menuItems(p): dodatkowe pozycje menu PPM — [[etykieta, fn], ...].
+ * dockIcon: ikonka na pasku dodatków; null — okno się nie zamyka, tylko zwija (musi zostać na ekranie).
  * setup dostaje drugi argument — api: { panel, getPlayers(), setSelected(players), createParty() }.
  * allowKick: dowódca grupy widzi przy jej członkach „−” (wyrzuć) zamiast „+”.
  * partyProfs: pod listą skład grupy wg profesji (0b 1w …), po najechaniu na profesję — nicki.
@@ -318,10 +319,34 @@ export function createQuickParty({
             setupOpacityButton(panel, panel.querySelector('#pqiOpacityBtn'), OPACITY_KEY, 3);
             makeDraggable(panel, { handle: panel.querySelector('#pqiHeader'), storageKey: POS_KEY, threshold: 0 });
 
-            const closable = makeClosable(panel, {
-                button: panel.querySelector('#pqiToggle'), title, icon: dockIcon, storageKey: CLOSED_KEY,
-                onOpen: () => render(true),
-            });
+            // Z ikonką: okno zamyka się całkiem i wraca z paska dodatków. Bez (dockIcon: null): zwija się do nagłówka.
+            const closable = dockIcon
+                ? makeClosable(panel, {
+                    button: panel.querySelector('#pqiToggle'), title, icon: dockIcon, storageKey: CLOSED_KEY,
+                    onOpen: () => render(true),
+                })
+                : makeCollapsible(panel, CLOSED_KEY, () => render(true));
+
+            /** Zwijanie do nagłówka (jak dawniej): X obraca się w plus, treść znika. */
+            function makeCollapsible(win, storageKey, onExpand) {
+                const content = win.querySelector('#pqiContent');
+                const icon = win.querySelector('#pqiToggle .ie-icon');
+                let collapsed = loadFlag(storageKey);
+                icon.style.transition = 'transform 0.3s ease';
+                const apply = () => {
+                    content.style.display = collapsed ? 'none' : 'block';
+                    icon.style.transform = collapsed ? 'rotate(45deg)' : 'rotate(0deg)';
+                };
+                win.querySelector('#pqiToggle').addEventListener('click', e => {
+                    e.stopPropagation();
+                    collapsed = !collapsed;
+                    saveFlag(storageKey, collapsed);
+                    apply();
+                    if (!collapsed) onExpand();
+                });
+                apply();
+                return { isClosed: () => collapsed };
+            }
 
             /** Przyjaciele, klanowicze i sojusznicy z mapy. Kto z niej zszedł, wypada też z zaznaczonych. */
             function collectPlayers() {

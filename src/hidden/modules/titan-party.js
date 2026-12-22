@@ -2,7 +2,6 @@ import { createQuickParty } from '../../modules/party-quick-invite.js';
 import { MAP_CONFIG } from '../../modules/tytan-helper.js';
 import { injectStyle } from '../../core/dom.js';
 import { showTooltip, hideTooltip } from '../../core/ui.js';
-import { DOCK_ICONS } from '../../core/dock.js';
 import { gmRequest } from '../../core/env.js';
 import { getMapName } from '../../core/game.js';
 import { BASE_URL, getSession } from '../auth.js';
@@ -199,7 +198,8 @@ export default createQuickParty({
     name: 'Gracze na mapie',
     description: 'Gracze na mapie z godzinami na tytanach.',
     title: 'Gracze na mapie',
-    dockIcon: DOCK_ICONS.map,
+    // Okno musi zostać na ekranie: zwija się do nagłówka, bez ikonki na pasku.
+    dockIcon: null,
     panelId: 'tpqPanel',
     storagePrefix: 'tpq',
     // Plakietka z godzinami poszerza wiersz — więcej kolumn dopiero w szerszym oknie.
