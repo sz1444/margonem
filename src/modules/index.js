@@ -19,7 +19,6 @@ import partyQuickInvite from './party-quick-invite.js';
 import titanSpot from './titan-spot.js';
 import useAfterBattle from './use-after-battle.js';
 import drawCounter from './draw-counter.js';
-import mobileBooster from './mobile-booster.js';
 
 export default [
     quickSale,
@@ -41,5 +40,4 @@ export default [
     titanSpot,
     useAfterBattle,
     drawCounter,
-    mobileBooster,
 ];

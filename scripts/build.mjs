@@ -8,6 +8,7 @@
 //   public/thema-si.user.js     ← samodzielny skrypt Tampermonkeya (źródło: src/userscripts/), bez ładowania z serwera
 //   public/thema-dark.user.js   ← motyw Dark UI, też samodzielny skrypt Tampermonkeya (kopia pod starym adresem public/modern-clean.user.js)
 //   public/route-creator.user.js ← kreator tras dla graczy, też samodzielny skrypt Tampermonkeya
+//   public/mobile-booster.user.js ← kompaktowy interfejs i kamera na postaci na telefonie, samodzielny skrypt Tampermonkeya
 // Ładowane przez eval w kontekście Tampermonkeya.
 //   npm run build      → produkcyjny (obfuskacja)
 //   npm run build:dev  → bez obfuskacji, czytelny (do debugowania)
@@ -127,6 +128,8 @@ const USERSCRIPTS = [
     { entry: 'src/userscripts/thema-dark.user.js', out: 'public/modern-clean.user.js', minify: true },
     // Kreator tras dla graczy: skopiowany kod to wpis do src/modules/routing/routes.json.
     { entry: 'src/userscripts/route-creator.user.js', out: 'public/route-creator.user.js', minify: true },
+    // Mobile Booster: musi działać od document-start (gra sprawdza „aplikację mobilną” przy starcie), więc nie przez hub.
+    { entry: 'src/userscripts/mobile-booster.user.js', out: 'public/mobile-booster.user.js', minify: true },
 ];
 
 // CSS w szablonie `const CSS = \`...\``: bez komentarzy i zbędnych białych znaków (esbuild nie zmienia treści napisów).
